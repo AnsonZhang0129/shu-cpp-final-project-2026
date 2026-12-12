@@ -33,4 +33,11 @@ struct Ledger {
     void swapWith(Ledger& other);
 };
 
+// 账单增删改接口
+const Bill* findBill(const Ledger& ledger, int id);
+bool addBill(Ledger& ledger, const Bill& bill, string& error);
+bool updateBill(Ledger& ledger, int id,
+                const Bill& replacement, string& error);
+bool removeBill(Ledger& ledger, int id);
+
 #endif
