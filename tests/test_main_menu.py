@@ -1,0 +1,69 @@
+"""在仓库根目录编译 build/course-design 后，运行 python tests/test_main_menu.py。"""
+
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+
+program = Path(__file__).resolve().parents[1] / "build" / "course-design"
+if os.name == "nt":
+    program = program.with_suffix(".exe")
+
+# 每个元素代表一行输入，空字符串代表直接回车。
+add = ["2", "11", "2026-12-18", "3", "C++ 习题册", "39.90", "1"]
+
+
+class MainMenuTest(unittest.TestCase):
+    def run_menu(self, lines, status=0):
+        result = subprocess.run(
+            [str(program)], input="".join(line + "\n" for line in lines),
+            capture_output=True, encoding="utf-8", timeout=5,
+        )
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_retry(self):
+        out = self.run_menu(["2x", "11", "", "-1", "1", "0"])
+        self.assertEqual(out.count("请输入 0 到 10 之间的整数"), 4)
+        self.assertNotIn("账单编号（回车取消）", out)
+        self.assertIn("账本为空", out)
+
+    def test_cancel_add(self):
+        out = self.run_menu(["2", "11", "", "1", "0"])
+        self.assertIn("账本为空", out)
+        self.assertNotIn("已新增账单", out)
+
+    def test_query(self):
+        out = self.run_menu(add + ["5", "0", "11", "5", "99", "0", "1"])
+        self.assertIn("编号必须是正整数", out)
+        self.assertIn("39.90", out)
+        self.assertIn("C++ 习题册", out)
+        self.assertIn("未找到账单", out)
+
+    def test_edit_and_delete(self):
+        out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",
+                                   "1", "4", "11", "1", "1", "0"])
+        self.assertIn("最多两位小数", out)
+        self.assertIn("已修改账单 11", out)
+        self.assertIn("12.30", out)
+        self.assertIn("已删除账单 11", out)
+        self.assertIn("账本为空", out)
+
+    def test_month(self):
+        out = self.run_menu(add + ["7", "2", "2026-12", "0", "1"])
+        self.assertIn("2026-12共 1 笔，支出合计 39.90 元", out)
+
+    def test_cancel_exit(self):
+        out = self.run_menu(add + ["0", "0", "1", "0", "1"])
+        self.assertEqual(out.count("账单尚未保存"), 2)
+        self.assertIn("C++ 习题册", out)
+        self.assertIn("已退出账单系统", out)
+
+    def test_end_of_input(self):
+        self.assertNotIn("临时账本未保存", self.run_menu([]))
+        self.assertIn("临时账本未保存", self.run_menu(add + ["0"], status=1))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

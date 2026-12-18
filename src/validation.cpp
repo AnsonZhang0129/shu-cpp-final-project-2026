@@ -142,7 +142,10 @@ bool validBill(const Bill& bill, string& error) {
     else if (!validItem(bill.item)) error = "消费说明应是有效的 UTF-8 文本，不能全为空白或含控制字符";
     else if (!isfinite(bill.amount) || bill.amount <= 0 || bill.amount > maxWholeYuan + 0.99)
         error = "金额应在 0.01 到 99999999.99 元之间";
-    else if (bill.amount != toCents(bill.amount) / 100.0) error = "金额最多保留两位小数";
+    // 文本小数位由 parseMoney 检查。这里允许元和分换算时的浮点舍入误差。
+    else if (fabs(bill.amount - toCents(bill.amount) / 100.0) >
+             numeric_limits<double>::epsilon() * bill.amount)
+        error = "金额最多保留两位小数";
     else if (find(payTypes.begin(), payTypes.end(), bill.payType) == payTypes.end())
         error = "未知的支付方式";
     else {
