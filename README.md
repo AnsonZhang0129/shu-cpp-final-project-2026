@@ -18,13 +18,12 @@ g++ -std=c++11 -Wall -Wextra src/*.cpp -o build/course-design
 ./build/course-design
 ```
 
-Windows PowerShell 使用以下命令。本次测试使用 MinGW.org GCC 6.3.0 和 C++11。
+Windows PowerShell 使用以下命令。本次测试使用 MinGW.org GCC 6.3.0 和 C++11。编译后也可以双击 `build\course-design.exe`。程序会在 Windows 控制台中自动使用 UTF-8，正常退出后恢复原设置。
 
 ```powershell
 New-Item -ItemType Directory -Force build
 $sources = (Get-ChildItem .\src\*.cpp).FullName
-g++ -std=c++11 -Wall -Wextra -Wpedantic -static $sources -o build\course-design.exe
-chcp 65001
+g++ -std=c++11 -Wall -Wextra -Wpedantic -static -finput-charset=UTF-8 -fexec-charset=UTF-8 $sources -o build\course-design.exe
 .\build\course-design.exe
 ```
 

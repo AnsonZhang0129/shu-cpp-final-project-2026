@@ -2,6 +2,10 @@
 
 #include <iostream>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 using namespace std;
 
 // 每次操作结束后重新显示菜单。
@@ -43,7 +47,7 @@ void queryById(const Ledger& ledger) {
     }
 }
 
-int main() {
+int runMenu() {
     Ledger ledger;
     cout << "当前使用临时账本，退出后不会保存数据。\n";
     while (cin) {
@@ -80,4 +84,29 @@ int main() {
         return 1;
     }
     return 0;
+}
+
+int main() {
+#ifdef _WIN32
+    // 双击启动时控制台可能使用 GBK，菜单和账单内容使用 UTF-8。
+    const UINT inputCP = GetConsoleCP();
+    const UINT outputCP = GetConsoleOutputCP();
+    DWORD mode;
+    const bool changeInput = inputCP && inputCP != CP_UTF8 &&
+        GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode);
+    const bool changeOutput = outputCP && outputCP != CP_UTF8 &&
+        GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mode);
+    if (changeInput) SetConsoleCP(CP_UTF8);
+    if (changeOutput) SetConsoleOutputCP(CP_UTF8);
+#endif
+
+    int result = runMenu();
+
+#ifdef _WIN32
+    // 先输出最后一条提示，再恢复原终端的编码。
+    cout.flush();
+    if (changeOutput) SetConsoleOutputCP(outputCP);
+    if (changeInput) SetConsoleCP(inputCP);
+#endif
+    return result;
 }
