@@ -2,8 +2,6 @@
 
 using namespace std;
 
-bool validBill(const Bill& bill, string& error);
-
 namespace {
 
 Node* nodeById(Node* head, int id) {
