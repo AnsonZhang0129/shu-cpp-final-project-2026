@@ -47,19 +47,38 @@ void statsMenu(const Ledger& ledger) {
 
     long long total = 0;
     long long count = 0;
+    long long highest = 0;
     for (const Node* node = ledger.head; node; node = node->next) {
         if (!monthMatches(node->bill, month)) {
             continue;
         }
-        if (!accumulate(total, toCents(node->bill.amount))) {
+        long long cents = toCents(node->bill.amount);
+        if (!accumulate(total, cents)) {
             return;
         }
         ++count;
+        if (cents > highest) {
+            highest = cents;
+        }
     }
 
     cout << (month.empty() ? "全期" : month)
          << "共 " << count << " 笔，支出合计 " << moneyText(total) << " 元。\n";
     if (count == 0) {
         cout << "该时段没有账单。\n";
+        return;
+    }
+
+    // 平均每笔四舍五入到分
+    long long average = (total * 2 + count) / (2 * count);
+    cout << "平均每笔 " << moneyText(average) << " 元。\n"
+         << "最高单笔 " << moneyText(highest) << " 元，对应账单：\n";
+
+    // 第二遍：并列最高的账单全部列出
+    printBillHeader();
+    for (const Node* node = ledger.head; node; node = node->next) {
+        if (monthMatches(node->bill, month) && toCents(node->bill.amount) == highest) {
+            printBill(node->bill);
+        }
     }
 }
