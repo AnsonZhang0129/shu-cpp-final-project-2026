@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V1.3</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V1.4</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:light}body{margin:0;color:#221f1d;--metal:#cdc3b7;--edge:#786f64;--text:#231f1e;--face:#403d39;--ink:#fff9ef;--signal:#ff6500;--accent:#ff9030;--u:min(1vw,1.72dvh);font-family:Consolas,'Microsoft YaHei',monospace;font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at 27% 5%,#f2ede6 0%,#c8beb3 75%,#b3a89c);min-height:100dvh}
 body[data-theme="2"]{--metal:#373737;--edge:#121211;--text:#f3e9d8;--face:#e6d9c6;--ink:#241e1b}
@@ -294,6 +294,61 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
  .feeding[data-receipt] .key.orange:after{display:none}
 }
 @media(forced-colors:active){button:focus-visible{outline:2px solid Highlight}}
+/* 单链表检视保留原 OLED 尺寸。头尾、节点和连线都在屏幕内。 */
+#display:has(.inspect){container-type:inline-size}
+.inspect{height:100%;min-height:12.7em;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:.38em;font-size:clamp(11px,3.35cqw,21px);line-height:1.25;--trace:#bcebdd;--dim:#acafa8}
+.inspect button:focus-visible{outline-offset:1px}
+.traceTools,.pins,.opline,.traceInfo{display:flex;align-items:center;gap:.52em}
+.traceTools{margin:0;white-space:nowrap}
+.traceTools input{min-width:0;flex:1;width:7ch;background:#ffffff0a;border:none;color:var(--accent);border-bottom:1px solid #827962;padding:.18em .35em;border-radius:0;font-weight:bold}
+.traceTools button,.opline button{padding:.25em .7em;border:1px solid #87867f;border-radius:3px}
+.traceTools button:last-child,.opline button:last-child{background:var(--accent);color:#120f0a;border-color:var(--accent);min-width:4.5em}
+.traceTools button:disabled,.opline button:disabled{opacity:.55}
+.pins,.opline,.traceInfo{justify-content:space-between}
+.pins{border-bottom:1px dotted #ffffff45;padding-bottom:.24em;color:var(--dim);font-size:.92em}
+.pins b{font-weight:500;color:var(--trace)}
+.traceGrid{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:17% 5%;padding:0 .2em;align-self:center;height:96%;max-height:8.8em}
+.traceGrid .cell,.changeGrid .cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #797c75;border-radius:3px;color:#efefe5;min-width:0;line-height:1.16;background:#ffffff05;transition:color .18s,background-color .18s,border-color .18s}
+.cell strong{font-size:1.08em;letter-spacing:-.025em}
+.cell small{font-size:.85em;color:#c0c1b9;margin-top:.14em}
+.cell.other{border-style:dashed;color:#b9bcb7}
+.cell.passed{color:var(--trace);border-color:#acd5c4;background:#9cffe111}
+.cell.active{color:#17100c;background:var(--accent);border:1px solid var(--accent);box-shadow:0 0 .8em #ff9b252c}
+.cell.active small{color:inherit}
+.cell.link:after{position:absolute;left:100%;top:50%;width:calc(33.33% + 2px);transform:translateY(-50%);content:'→';color:#9c9d94;font:1.2em/1 Consolas,monospace;text-align:center}
+.cell.reverse:after{left:auto;right:100%;content:'←'}
+.cell.down:after{top:100%;left:50%;width:100%;height:calc(41% + 2px);display:grid;place-items:center;transform:translateX(-50%);content:'↓'}
+.cell.passed:after{color:var(--trace)}
+.cell.active:after{color:var(--accent)}
+.traceInfo{min-height:1.25em;white-space:nowrap;font-size:.98em}
+.traceInfo span{overflow:hidden;text-overflow:ellipsis}
+.traceInfo b{flex:none;color:var(--accent);font-weight:600}
+.traceInfo .compact,.traceInfo.compact{font-size:.85em}
+.traceInfo.long{white-space:normal;overflow-wrap:anywhere}
+.traceInfo.long b{flex:1;text-align:right}
+.traceInfo.long span{max-width:60%}
+.changeGrid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9%;margin:0 1%;align-self:center;padding:0;height:94%;max-height:9em}
+.changeGrid .cell{height:69%}
+.changeGrid .cell.longId strong{font-size:.89em}
+.changeGrid .gone{color:#f5e4c2}
+@media(prefers-reduced-motion:no-preference){
+ .changeGrid .gone{animation:unlink .42s ease-out both}
+ .changeGrid .active{animation:join .34s ease-out both}
+ @keyframes unlink{from{opacity:1}to{opacity:.44}}
+ @keyframes join{from{background:#fff1;color:var(--trace)}to{background:var(--accent);color:#170f07}}
+}
+.changeGrid .cell.link:after{width:calc(33% + 2px)}
+.changeGrid .cell.gone{opacity:.44;border-style:dashed}
+.changeGrid .bypass{position:absolute;width:100%;bottom:0;left:0;height:31%;color:var(--accent);overflow:visible;pointer-events:none}
+.bypass path{stroke:currentColor;fill:none;stroke-width:1.55}
+.bypass .connect{animation:reroute .46s ease-out both}
+@keyframes reroute{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
+.traceEmpty{grid-column:1/-1;grid-row:1/-1;align-self:center;text-align:center;font-size:1.15em;color:var(--trace)}
+#chainBack{color:var(--trace)}
+@media(max-width:660px){
+ .inspect{font-size:clamp(11px,3.75cqw,15px)}
+ .traceTools button,.opline button{padding:.36em .5em}
+}
 </style>
 <body data-theme="1">
 <main class="stage">
@@ -478,13 +533,196 @@ const dial=$('.wheel'),mouth=$('.mouth'),stub=$('.stub'),again=$('#printAgain')
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const bound=(v,a,b)=>Math.max(a,Math.min(b,v))
 let feed=null,slip=null,pull=null,lastJob=null,wheelDrag=null,ignoreClick=false,scrollAt=-Infinity
+// 账单按月保存显示信息。查找路径只按 C++ 给出的 head、next 走。
+let trace=null,traceTimer=null,lastChange=null
+const nodeTag=id=>id==null?'nullptr':'#'+id
+function pauseTrace(){
+ clearInterval(traceTimer);traceTimer=null
+ if($('#tracePlay'))$('#tracePlay').textContent=trace.end===0?'结束':trace.pos===trace.end?'重播':'播放'
+}
+function playTrace(){
+ if(traceTimer){pauseTrace();return}
+ if(!trace.end)return
+ if(trace.pos===trace.end)drawTrace(0)
+ $('#tracePlay').textContent='暂停'
+ traceTimer=setInterval(()=>{
+   drawTrace(trace.pos+1)
+   fx('tick')
+   if(trace.pos===trace.end)pauseTrace()
+ },trace.change?1500:670)
+}
+function stepTrace(n){
+ pauseTrace()
+ const i=bound(n,0,trace.end)
+ if(i!==trace.pos){drawTrace(i);fx('tick')}
+}
+function traceDial(){
+ const t=trace
+ $('.cap').textContent=String(t.pos+1).padStart(2,'0')
+ $('.wheelYear').textContent='STEP'
+ for(const [s,k] of [['.prev',-1],['.next',1]]){
+   $(s).disabled=k<0?t.pos===0:t.pos===t.end
+   $(s).textContent=k<0?'◀':'▶'
+   $(s).setAttribute('aria-label',k<0?'上一步':'下一步')
+ }
+ dial.title='旋转逐步查看 · 左右方向键'
+ dial.setAttribute('aria-label','第 '+(t.pos+1)+' 步，共 '+(t.end+1)+' 步')
+ dial.setAttribute('aria-disabled',String(!t.end))
+}
+function inspectList(target=db.chain.tail??1,change=null){
+ if(!db.chain||page==='form'||busy||pull||wheelDrag)return
+ hideSlip()
+ const chain=db.chain
+ const links=new Map(chain.nodes.map(n=>[n.id,n.next]))
+ const bills=new Map(all().map(b=>[b.id,b]))
+ const ids=[]
+ let id=chain.head
+ while(id!==null && ids.length<chain.nodes.length){
+   ids.push(id)
+   id=links.get(id)
+ }
+ const hit=ids.indexOf(target)
+ const end=change?2:hit<0?ids.length:hit
+ trace={target,change,ids,links,bills,pos:0,end,hit}
+ const play='<button type="button" id="tracePlay">播放</button>'
+ const tools=change?
+   '<div class="opline"><b class="lit">'+(change.add?'尾插':'删除')+' #'+change.id+'</b><button id="chainBack">查找编号</button>'+play+'</div>':
+   '<form class="traceTools"><label for="findNode">编号 #</label><input id="findNode" required inputmode="numeric" value="'+target+'" autocomplete="off" aria-label="查找账单编号"><button>查找</button>'+play+'</form>'
+ screen('chain','单链表  /  '+(change?'变更回放':'跨月查找'),
+   '<section class="inspect">'+tools+'<div id="diagram"></div><div class="pins"></div><div class="traceInfo" role="status"></div></section>')
+ $('#tracePlay').onclick=playTrace
+ if(change)$('#chainBack').onclick=()=>inspectList()
+ else{
+   const input=$('#findNode')
+   input.onfocus=()=>{pauseTrace();input.select()}
+   input.oninput=()=>input.setCustomValidity('')
+   $('.traceTools').onsubmit=e=>{
+     e.preventDefault()
+     const s=input.value.trim()
+     if(!/^[0-9]+$/.test(s)||+s<1||+s>2147483647){
+       input.setCustomValidity('请输入 1 到 2147483647 之间的整数编号。')
+       input.reportValidity();return
+     }
+     inspectList(+s)
+   }
+   $('#diagram').onclick=e=>{
+     const cell=e.target.closest('[data-node]')
+     if(cell)inspectList(+cell.dataset.node)
+   }
+ }
+ drawTrace(0)
+ if(!reduce())playTrace()
+}
+function drawTrace(i){
+ trace.pos=i
+ const {change,end}=trace
+ $('.head span:last-child').textContent='STEP '+String(i+1).padStart(2,'0')+' / '+String(end+1).padStart(2,'0')
+ if(change)drawChange(change,i)
+ else drawSearch(i)
+ const play=$('#tracePlay')
+ play.disabled=end===0
+ if(!traceTimer)play.textContent=end===0?'结束':i===end?'重播':'播放'
+ updateKnob()
+}
+function pins(head,tail,count){
+ $('.pins').innerHTML='<span>head → <b>'+nodeTag(head)+'</b></span><span>'+count+' 节点</span><span>tail → <b>'+nodeTag(tail)+'</b></span>'
+}
+function traceLabel(id){
+ const s=String(id)
+ return s.length>4?'…'+s.slice(-3):'#'+s.padStart(2,'0')
+}
+function drawSearch(i){
+ const {ids,links,bills,target,hit}=trace
+ const id=ids[i],b=bills.get(id),grid=$('#diagram')
+ // 每屏十格，翻页时保留上一屏末尾的两个节点，便于看清跨页的指向。
+ const start=Math.min(Math.max(0,ids.length-10),Math.floor(Math.max(0,i-2)/8)*8)
+ const shown=ids.slice(start,start+10)
+ grid.className='traceGrid'
+ if(grid.dataset.start!==String(start)){
+   grid.dataset.start=start
+   grid.innerHTML=shown.map((key,k)=>{
+     const row=k<5?1:2,col=k<5?k+1:10-k,item=bills.get(key)
+     const join=k===shown.length-1?'':k===4?' link down':k>4?' link reverse':' link'
+     const other=item.date.slice(0,7)===month?'':' other'
+     return '<button type="button" data-node="'+key+'" style="grid-area:'+row+'/'+col+'" class="cell'+join+other+
+       '" title="#'+key+' · '+item.date+' · '+esc(item.item)+'" aria-label="查找编号 '+key+'，'+item.date+'"><strong>'+
+       traceLabel(key)+'</strong><small>'+item.date.slice(5).replace('-','/')+'</small></button>'
+   }).join('')||'<div class="traceEmpty">head → nullptr</div>'
+ }
+ for(const [k,node] of [...grid.children].entries()){
+   if(!node.dataset.node)continue
+   const active=+node.dataset.node===id
+   node.classList.toggle('active',active)
+   node.classList.toggle('passed',start+k<i)
+   node.setAttribute('aria-current',String(active))
+ }
+ pins(db.chain.head,db.chain.tail,ids.length)
+ const line=$('.traceInfo')
+ line.classList.remove('compact','long')
+ if(!b){
+   line.innerHTML='<span>已到 nullptr</span><b>未找到 #'+target+'</b>'
+ }else{
+   const found=i===hit
+   const msg=found?'找到 #'+id+' · '+esc(b.item):'#'+id+' ≠ #'+target
+   const right=found?'¥'+money(b.amount):'next → '+nodeTag(links.get(id))
+   line.innerHTML='<span>'+msg+'</span><b>'+right+'</b>'
+   if(!found&&line.children[0].scrollWidth>line.children[0].clientWidth){
+     line.classList.add('compact')
+     if(line.children[0].scrollWidth>line.children[0].clientWidth)line.classList.add('long')
+   }
+ }
+}
+// 仅回放已被 C++ 接受的变更。前后两帧取自真实快照，中间一帧解释改指针。
+function drawChange(change,i){
+ const {before,after,id,add}=change
+ const source=add?after:before
+ const k=source.nodes.findIndex(n=>n.id===id)
+ const prev=source.nodes[k-1]?.id,next=source.nodes[k].next
+ const left=prev==null?'head':'#'+prev+'.next'
+ const label=prev==null?'head':nodeTag(prev)
+ const cell=(text,hint,kind='')=>'<div class="cell '+kind+(text.length>8?' longId':'')+'"><strong>'+text+'</strong><small>'+hint+'</small></div>'
+ const grid=$('#diagram')
+ grid.className='changeGrid'
+ let html,code
+ if(add){
+   if(i===0){
+     html=cell(label,prev==null?'空表':'原尾','link')+cell('nullptr','原指向')+cell(nodeTag(id),'新节点','active')
+     code='new → #'+id+' · next = nullptr'
+   }else{
+     html=cell(label,prev==null?'首指针':'原尾','link passed')+cell(nodeTag(id),i===1?'接入':'新尾','active link')+cell('nullptr','结束')
+     code=i===1?left+' = #'+id:'tail = #'+id
+   }
+ }else{
+   const bypass=i>0
+   html=cell(label,prev==null?'首指针':'前驱',bypass?'passed':'link')+
+     cell(nodeTag(id),['待删','已绕过','已释放'][i],bypass?'gone':'active link')+
+     cell(nodeTag(next),next==null?'结束':'后继',bypass?'active':'')
+   if(bypass)html+='<svg class="bypass" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path class="'+(i===1?'connect':'')+'" pathLength="1" d="M41 0 V19 Q41 25 47 25 H253 Q259 25 259 19 V2"/><path d="M254 9 L259 2 L264 9"/></svg>'
+   code=i===0?left+' → #'+id:i===1?left+' = '+nodeTag(next):
+     (before.tail===id?'tail = '+nodeTag(after.tail)+' · ':'')+'delete #'+id
+ }
+ grid.innerHTML=html
+ const snapshot=i===0?before:after
+ pins(snapshot.head,i===1?before.tail:snapshot.tail,snapshot.nodes.length)
+ $('.traceInfo').innerHTML='<span class="'+(code.length>27?'compact':'')+'">'+code+'</span><b>'+['变更前','改指向','完成'][i]+'</b>'
+ $('.traceInfo').classList.toggle('long',code.length>27)
+}
+function openChain(){
+ if(!db.chain||page==='form'||page==='stop'||pull||wheelDrag||busy||report.open)return
+ if(page==='chain'){home();return}
+ if(lastChange&&(page==='receipt'||page==='deleted'))inspectList(undefined,lastChange)
+ else if(page==='detail')inspectList(+el.dataset.bill)
+ else inspectList()
+}
+
 function setAngle(a){dial.style.setProperty('--r',a+'deg')}
 function updateKnob(){
  const timeline=page==='timeline'
- const target=timeline?(day-1)*360/days.length:(+month.slice(5)%12)*30
+ const target=page==='chain'?trace.pos*24:timeline?(day-1)*360/days.length:(+month.slice(5)%12)*30
  const old=parseFloat(dial.style.getPropertyValue('--r'))||0
  rotation=target+Math.round((old-target)/360)*360
  setAngle(rotation)
+ if(page==='chain'){traceDial();return}
  dial.title=timeline?'拖转或滚动逐日查看 · 左右方向键':'拖转或滚动切月 · 左右方向键'
  dial.setAttribute('aria-label',timeline?days[day-1].date+'，逐日回放':month+'，拖动或滚轮切换已记账月份')
  dial.setAttribute('aria-disabled',String(page==='form'||(!timeline&&page!=='stats'&&months().length===1)))
@@ -492,6 +730,7 @@ function updateKnob(){
 function turn(dir){
  if(busy||page==='form'||page==='stop'||report.open)return
  hideSlip()
+ if(page==='chain'){stepTrace(trace.pos+dir);return}
  if(page==='stats'){replay(dir<0?M().days:1);fx('tick');return}
  if(page==='timeline'){
    pauseDays()
@@ -504,7 +743,8 @@ function turn(dir){
 $('.prev').onclick=()=>turn(-1);$('.next').onclick=()=>turn(1)
 dial.onclick=e=>{
  if(e.detail&&ignoreClick){ignoreClick=false;return}
- if(page==='timeline')turn(day===days.length?-1:1)
+ if(page==='chain')turn(trace.pos===trace.end?-1:1)
+ else if(page==='timeline')turn(day===days.length?-1:1)
  else turn(page!=='stats'&&month===months().at(-1)?-1:1)
 }
 dial.onwheel=e=>{
@@ -519,9 +759,9 @@ dial.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary||page==='form'||busy||report.open||pull)return
  const r=dial.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2
  ignoreClick=false
- pauseDays()
+ pauseDays();pauseTrace()
  wheelDrag={x:e.clientX,y:e.clientY,cx,cy,rot:rotation,offset:0,
-    start:page==='timeline'?day-1:months().indexOf(month),
+    start:page==='chain'?trace.pos:page==='timeline'?day-1:months().indexOf(month),
     last:Math.atan2(e.clientY-cy,e.clientX-cx),
     linear:Math.hypot(e.clientX-cx,e.clientY-cy)<r.width*.24}
  dial.setPointerCapture(e.pointerId);dial.classList.add('dragging')
@@ -544,6 +784,11 @@ dial.onpointermove=e=>{
    // 切入回放时第一档只负责进入模式。同步重设直拖和绕轴的起点。
    g.start=day-1;g.rot=rotation;g.offset=0;g.x=e.clientX;g.y=e.clientY
    fx('tick');return
+ }
+ if(page==='chain'){
+   const z=bound(g.offset,-24*g.start,24*(trace.end-g.start))
+   stepTrace(g.start+Math.round(z/24))
+   setAngle(g.rot+z);return
  }
  const timeline=page==='timeline',a=timeline?days:months(),step=timeline?360/days.length:30
  const z=bound(g.offset,-step*g.start-5,step*(a.length-1-g.start)+5)
@@ -678,6 +923,7 @@ function printTicket(job){
 }
 function tryPrinter(single=null){
  if(busy||page==='form'||page==='stop'||report.open)return
+ if(page==='chain')pauseTrace()
  if(feed){completePrint();return}
  if(slip&&mouth.contains(slip)){tearOff();return}
  if(!single&&lastJob&&lastJob.b.date.slice(0,7)===month&&lastJob.rev===db.rev){
@@ -689,11 +935,16 @@ function tryPrinter(single=null){
 }
 again.onclick=stub.onclick=()=>tryPrinter()
 function footer(){
+ const chainLink=db.chain&&['home','detail','receipt','deleted'].includes(page)&&!buffer
+ const label=page==='receipt'?'尾插':page==='deleted'?'删除回放':'链表'
  $('.foot').innerHTML=`<span>${live?'● LIVE · 仅内存':'○ SNAPSHOT · 只读'}${dirty?'  <span class="lit">未存盘</span>':''}</span>`+
+ (chainLink?btn('L','[ L ] '+label,''):'')+
+ (page==='chain'&&lastChange&&!trace.change?btn('mutation','上次变更',''):'')+
  (page==='home'?btn('E',buffer?'指令 &gt; '+buffer+'_':'[ E ]  月报  ↗',''):btn('home','↵ 返回',''))
 }
 function screen(name,title,html){
- pauseDays()
+ pauseDays();pauseTrace()
+ if(name!=='chain')trace=null
  page=name;buffer='';sync()
  $('.head').innerHTML=`<span>${esc(title)}</span><span>${db.date} · 演示</span>`
  el.innerHTML=html;el.scrollTop=0;footer()
@@ -727,6 +978,7 @@ function note(title,body,extra=btn('home','返回','action')){
  screen('note',title,`<div class="note">${body}</div><div class="command">${extra}</div>`)
 }
 function detail(b){
+ el.dataset.bill=b.id
  screen('detail',`#${b.id}  /  ${b.date}`,`<div class="note">${esc(b.item)}<br>${b.cat} · ${b.pay}${b.date>db.date?' · 未来日期记录':''}</div>
  <b class="readout">¥${money(b.amount)}</b><div class="command">${btn('1','返回列表')}${btn('paper'+b.id,'打印凭条','action')}${live?btn('edit'+b.id,'修改')+btn('del'+b.id,'删除'):''}</div>`)
 }
@@ -791,7 +1043,11 @@ async function send(fields){
   if(fields.some(x=>/[\r\n\t]/.test(String(x))))throw Error('内容含无效字符。')
   const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:[db.rev,...fields].join('\t')})
   if(!res.ok)throw Error(await res.text())
+  const before=db.chain
   db=await res.json();dirty=true
+  if(fields[0]==='add'||fields[0]==='delete'){
+    lastChange={before,after:db.chain,add:fields[0]==='add',id:+fields[1]}
+  }
   if(!M())month=months()[0]
   return true
  }catch(e){
@@ -822,7 +1078,7 @@ function receipt(b,old){
  printTicket(lastJob)
 }
 function showReport(){
- pauseDays()
+ pauseDays();pauseTrace()
  const m=M(),a=[...m.rows].sort((a,b)=>a.date.localeCompare(b.date))
  $('#download').hidden=!live
  $('article').innerHTML=`<h2>MARGIN MF-01 · 余量</h2><div class="pair"><p>${month} 月度对账单 · ${a.length} 笔</p><span>基准 ${db.date} · 演示快照</span></div>
@@ -846,6 +1102,8 @@ async function action(k){
  const key=$(`.key[data-key="${k}"]`);if(key){fx('key');key.classList.add('down');setTimeout(()=>key.classList.remove('down'),125)}
  if(!live&&['2','3','4','8','9','10'].includes(k))return readOnly()
  if(['1','3','4','5','6'].includes(k))return browse(k)
+ if(k==='L')return openChain()
+ if(k==='mutation')return inspectList(undefined,lastChange)
  if(k==='2')return form()
  if(k==='7')return statistics()
  if(k==='replay')return replay()
@@ -861,7 +1119,9 @@ async function action(k){
  if(k.startsWith('paper'))return tryPrinter(current(k.slice(5)))
  if(k.startsWith('edit'))return form(current(k.slice(4)))
  if(k.startsWith('del'))return remove(current(k.slice(3)))
- if(k.startsWith('yes')){if(await send(['delete',k.slice(3)]))note('已删除','内存账本已更新。');return}
+ if(k.startsWith('yes')){if(await send(['delete',k.slice(3)])){
+    screen('deleted','已删除','<div class="note">已从内存账本移除 #'+lastChange.id+'。</div><div class="command">'+btn('home','完成')+btn('mutation','查看删除步骤','action')+'</div>')
+  }return}
  home()
 }
 document.addEventListener('click',e=>{
@@ -877,6 +1137,8 @@ document.addEventListener('keydown',e=>{
    home();return
  }
  if(e.target.matches('input,select,textarea'))return
+ if(e.key.toLowerCase()==='l'&&db.chain){e.preventDefault();if(!e.repeat)openChain();return}
+ if(page==='chain'&&e.key===' '&&!e.target.matches('button')){e.preventDefault();if(!e.repeat)playTrace();return}
  if(e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat)tryPrinter();return}
  if(page==='receipt'&&e.key==='2'){e.preventDefault();action('2');return}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){turn(e.key==='ArrowLeft'?-1:1);return}
