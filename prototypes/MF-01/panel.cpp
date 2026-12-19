@@ -80,6 +80,21 @@ string options(const vector<string>& v) {
     for(const string& x:v) { if(s.size()>1) s+=","; s+=quote(x); }
     return s+"]";
 }
+// 用账单编号表示节点，不把内存地址交给界面。
+string nodeId(const Node* node) {
+    if (!node) return "null";
+    return number(node->bill.id);
+}
+void writeChain(ostringstream& out, const Ledger& ledger) {
+    out << ",\"chain\":{\"head\":" << nodeId(ledger.head)
+        << ",\"tail\":" << nodeId(ledger.tail) << ",\"nodes\":[";
+    for (const Node* p = ledger.head; p; p = p->next) {
+        if (p != ledger.head) out << ",";
+        out << "{\"id\":" << p->bill.id << ",\"next\":" << nodeId(p->next) << "}";
+    }
+    out << "]}";
+}
+
 string monthJson(const Month& m) {
     ostringstream o;
     const long long used=ratio(m.total,m.limit),actual=ratio(m.past,m.limit);
@@ -140,7 +155,11 @@ string Panel::data(const string& onlyMonth) const {
         o << quote(pair.first) << ":" << monthJson(pair.second);
     }
     o << "},\"count\":" << count;
-    if(onlyMonth.empty()) o << animation;
+    // 单月报告不能携带其他月份的编号或指针关系。
+    if (onlyMonth.empty()) {
+        writeChain(o, ledger);
+        o << animation;
+    }
     o << "}";
     return o.str();
 }
@@ -207,7 +226,7 @@ void Panel::terminal() {
              << "   # 截至基准日   / 未来日期记录   空白为剩余预算\n"
              << string(76,'-') << "\n"
              << "   1 浏览   2 新增   3 修改   4 删除   5 查询   7 统计   0 退出\n"
-             << "   6 排序 / 8 预算 / E 月报请在图形原型体验。文件模块待接入。\n";
+             << "   L 单链表查找演示   ·   6 排序 / 8 预算 / E 月报请在图形原型体验。\n";
         if(!readLine(" > ",commandText)) break;
         if(commandText=="0") {
             string answer;
@@ -221,6 +240,28 @@ void Panel::terminal() {
             if(readLine("账单编号：",s) && parseId(s,id) && findBill(ledger,id)) {
                 printBillHeader(); printBill(*findBill(ledger,id));
             } else cout << "未找到。\n";
+        } else if(commandText=="L" || commandText=="l") {
+            string s;
+            int id;
+            if (!readLine("查找编号：", s)) break;
+            if (!parseId(s, id)) {
+                cout << "请输入正整数编号。\n";
+                continue;
+            }
+            int step = 0;
+            const Node* p = ledger.head;
+            cout << "从 head 开始，按 next 向后查找\n";
+            while (p) {
+                ++step;
+                cout << "  " << step << "  #" << p->bill.id << "  " << p->bill.date;
+                if (p->bill.id == id) {
+                    cout << "  找到 " << p->bill.item << "\n";
+                    break;
+                }
+                cout << "  -> " << (p->next ? "#" + nodeId(p->next) : "nullptr") << "\n";
+                p = p->next;
+            }
+            if (!p) cout << "到达 nullptr，未找到 #" << id << "。\n";
         } else if(commandText=="7") statsMenu(ledger);
         else cout << "请使用上方可用指令。\n";
     }
