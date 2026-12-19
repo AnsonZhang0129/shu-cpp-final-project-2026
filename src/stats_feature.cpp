@@ -114,3 +114,37 @@ void statsMenu(const Ledger& ledger) {
     printGroup("各类别支出和占比", categories, byCategory, total);
     printGroup("各支付方式支出和占比", payTypes, byPayType, total);
 }
+
+void budgetMenu(const Ledger& ledger) {
+    cout << "\n月预算检查\n";
+    string month;
+    if (!askMonth(month)) {
+        return;
+    }
+    string input;
+    if (!readLine("该月预算（元，回车返回）：", input) || input.empty()) {
+        return;
+    }
+    long long budget = 0;
+    if (!parseMoney(input, budget) || budget <= 0) {
+        cout << "预算须为大于 0 的金额，最多保留两位小数。\n";
+        return;
+    }
+
+    long long spent = 0;
+    for (const Node* node = ledger.head; node; node = node->next) {
+        if (monthMatches(node->bill, month) && !accumulate(spent, toCents(node->bill.amount))) {
+            return;
+        }
+    }
+
+    cout << month << " 预算 " << moneyText(budget) << " 元，已支出 "
+         << moneyText(spent) << " 元。\n";
+    if (spent > budget) {
+        cout << "已超支 " << moneyText(spent - budget) << " 元。\n";
+    } else if (spent == budget) {
+        cout << "预算已用完，剩余 0.00 元。\n";
+    } else {
+        cout << "剩余 " << moneyText(budget - spent) << " 元。\n";
+    }
+}
