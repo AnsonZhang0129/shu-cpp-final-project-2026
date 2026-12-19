@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V1.3</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:light}body{margin:0;color:#221f1d;--metal:#cdc3b7;--edge:#786f64;--text:#231f1e;--face:#403d39;--ink:#fff9ef;--signal:#ff6500;--accent:#ff9030;--u:min(1vw,1.72dvh);font-family:Consolas,'Microsoft YaHei',monospace;font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at 27% 5%,#f2ede6 0%,#c8beb3 75%,#b3a89c);min-height:100dvh}
 body[data-theme="2"]{--metal:#373737;--edge:#121211;--text:#f3e9d8;--face:#e6d9c6;--ink:#241e1b}
@@ -121,7 +121,7 @@ article h3{border-bottom:3px double;padding-bottom:.4em}
 .stub{height:62%;z-index:1;cursor:pointer}
 .stub:after{border-radius:1px;background:linear-gradient(#65584c,#e0d7c9 10%,#fcf8ed 28%,#f6f1e7 94%,#fffaf0)}
 .stub:focus-visible{outline-offset:.4em}
-.mouth{position:absolute;top:53%;left:6%;width:88%;pointer-events:none;clip-path:inset(0 -40% -40% -40%);container-type:inline-size;z-index:3}
+.mouth{position:absolute;top:53%;left:6%;width:88%;pointer-events:none;clip-path:inset(0 -40% -60% -40%);container-type:inline-size;z-index:3}
 .mouth:after{content:'';position:absolute;inset:0 0 auto;height:5.4cqw;background:linear-gradient(#38281ec7,#21140938 26%,transparent 95%);pointer-events:none}
 .mouth:empty{display:none}.mouth .ticket{cursor:grab;filter:drop-shadow(.7cqw 3cqw 2cqw #1b0d0580);touch-action:none}
 .ticket{position:relative;pointer-events:auto;user-select:none;transform-origin:50% 0;outline:none}
@@ -185,16 +185,16 @@ body:not([data-theme="1"]){--wall:linear-gradient(90deg,#0008,#fff2 1%,transpare
  box-shadow:inset 1px 1px 1px var(--glint),inset 3px 3px 1.5px #ffffff40,inset -1px -1px 1px #41382f70,inset -4px -4px 1px #31292224,0 1px 1px #43382e6e}
 .chassis:before{opacity:.30;mix-blend-mode:overlay}
 .bolt{box-shadow:0 .7px .5px #f0e4d6,0 -1px .6px #16130ec9,inset 0 0 0 1.35px #443d37,inset 1px 1px 1.5px #746c60;background:linear-gradient(145deg,#867d73,#ded3c6 43%,#988e84 65%,#cac1b5)}
-.sep,.rule{background:#413932bd;box-shadow:1px 1px 0 #e0d5c3a1}
+.sep,.rule{background:#413932bd;box-shadow:1px 1px 0 var(--rim-line,#e0d5c3a1)}
 .key{background:linear-gradient(138deg,#ffffff17,#ffffff03 42%,#0f0a060f 88%,#16100c29),var(--face);border-radius:6px;
-box-shadow:inset 1px 1px .8px #fff5,inset 2.1px 1.8px 1.3px #fff1,inset -1px -1px 1px #0006,0 4.4px .5px color-mix(in srgb,var(--face),#0a0806 60%),0 2px .6px 2.35px #141210,0 3.1px .8px 2.5px #e5d6c1b3,2px 7px 4px 0 #18100899,7px 12px 10px -2px #21160c7a}
+box-shadow:inset 1px 1px .8px #fff5,inset 2.1px 1.8px 1.3px #fff1,inset -1px -1px 1px #0006,0 4.4px .5px color-mix(in srgb,var(--face),#0a0806 60%),0 2px .6px 2.35px #141210,0 3.1px .8px 2.5px var(--rim-key,#e5d6c1b3),2px 7px 4px 0 #18100899,7px 12px 10px -2px #21160c7a}
 .key.exit{--face:#d8cebf}
 .key:before{opacity:.17;mix-blend-mode:overlay}
-.oled{border-radius:11px;box-shadow:inset 2px 3px 10px #050404,0 0 0 1px #201e1c,-1px -2px .5px 1.5px #53483d,1px 2px .7px 1.5px #e8dfd1}
+.oled{border-radius:11px;box-shadow:inset 2px 3px 10px #050404,0 0 0 1px #201e1c,-1px -2px .5px 1.5px var(--rim-dark,#53483d),1px 2px .7px 1.5px var(--rim-screen,#e8dfd1)}
 .slot{background:linear-gradient(142deg,#393735,#211f1d);box-shadow:inset 1px 1px 1px #ffffff5c,0 0 1px 1px #170f0c,0 3px 1px #0f0d0b,2px 5px 3px #2018117a,6px 9px 8px -2px #281f1754}
 .stub{filter:drop-shadow(2px 5px 3px #2716095c) drop-shadow(8px 13px 8px #21180f57)}
 .stub:after{background:linear-gradient(#423a30,#dcd2c7 14%,#f1ebe2 46%,#eee8df 95%,#f9f4e8)}
-.dial{top:3.75%;background:linear-gradient(127deg,#fff1,#fff0 38%,#ffffff08 40%,transparent 60%),radial-gradient(ellipse at 50% 42%,#252424,#11100f 84%);box-shadow:0 0 0 1px #292420,-1px -2.5px 1px 2px #64594e,1px 2.5px 1px 1.5px #e5dacb,inset 2px 4px 1px #0b0908,inset 5px 9px 9px #070605ab}
+.dial{top:3.75%;background:linear-gradient(127deg,#fff1,#fff0 38%,#ffffff08 40%,transparent 60%),radial-gradient(ellipse at 50% 42%,#252424,#11100f 84%);box-shadow:0 0 0 1px #292420,-1px -2.5px 1px 2px var(--rim-dark,#64594e),1px 2.5px 1px 1.5px var(--rim-dial,#e5dacb),inset 2px 4px 1px #0b0908,inset 5px 9px 9px #070605ab}
 .hand{filter:none}.fixedShadow{filter:drop-shadow(2px 3px 1.6px #000c)}
 .rim:before{opacity:.42}.wheel .cap{box-shadow:0 0 0 1px #3b352e,0 0 0 2px #beb5ac,inset 1px 1px 1px #fff4,inset -1px -1px 2px #0008}
 .wheel:after{box-shadow:1px 3px 3px #1a1713,4px 8px 6px #251a10ad,12px 16px 13px #21150780}
@@ -203,7 +203,7 @@ body[data-theme="2"] .wheel:before{filter:invert(1)}
 body[data-theme="2"] :is(.sep,.rule){box-shadow:1px 1px 0 #fff3}
 body[data-theme="2"] .dirty .lamp{background:#ff7d0a;box-shadow:0 0 0 2px #733b11,0 0 6px 2px #ffa23f}
 body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
-.controls{padding:4px 10px;border-radius:4px;background:#dfd6cbca;line-height:1.5;z-index:2}
+.controls{z-index:2}
 #sound{border-left:1px solid #776c60;padding-left:10px;white-space:nowrap}
 #sound[aria-pressed=true]{color:#8b3308}
 .oled :is(.head,.foot,.row,.line,.track){font-size:max(12px,.92em)}
@@ -211,9 +211,9 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
 .oled .head,.oled .foot{font-size:max(12px,.88em)}
 .oled .action{background:var(--accent);color:#191612}
 .ticket{transform-origin:50% 0}
-.mouth .ticket:before{display:none;content:'';position:absolute;inset:-48% 0 98%;background:linear-gradient(90deg,#eae3d6,#fffaf1 12%,#fffaf1 84%,#f2ebdf)}
-.mouth .ticket.pulling:before{display:block}
-.mouth .ticket.pulling .paper{mask:none}
+.mouth{--grain:linear-gradient(90deg,#d6cfc4,transparent 1.5%,#fff7 38%,transparent 74%,#ad9c8e30 99%,#d8cfc1)}
+.mouth .ticket.pulling:before{content:'';position:absolute;inset:-48% 0 99.8%;background:var(--grain),#f5f0e5}
+.mouth .paper{background-image:var(--grain),linear-gradient(#f5f0e5,#fffdf5 18%,#f9f4e8 57%,#fffdf7 85%,#f1eadf)}
 .mouth .ticket.pulling{cursor:grabbing}
 .ticket .paper{font-size:max(12px,4.34cqw)}
 .paper :is(.meta,.noteLine,.endmark,.ticketHint){font-size:max(12px,3.7cqw);white-space:normal}
@@ -266,6 +266,34 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
 #strip [aria-current=true] i{background:var(--accent);border:0}
 #atDay,#left{color:var(--accent)}
 #dailyItems{height:2.7em;line-height:1.3;overflow:auto;overflow-wrap:anywhere;padding-top:.12em}
+.controls{gap:12px;padding:0 4px;line-height:1.45;background:none;bottom:6px;letter-spacing:.015em;
+ color:#211e1a;text-shadow:0 1px 1px #fffc;white-space:nowrap}
+.controls:before{content:'';position:absolute;inset:-5px -5vw;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 66%,#dfd5c9e6 0%,#dfd5c9aa 44%,transparent 70%)}
+.controls button{padding-block:3px;text-shadow:inherit}
+.controls .sw{padding:0}
+.controls button:focus-visible{outline-color:#81330e}
+.wheel:focus-visible{outline:2px solid #ffc080;outline-offset:-9px}
+.brand:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.key:focus-visible{outline:2px solid var(--ink);outline-offset:-5px}
+.key.orange:focus-visible{outline-color:currentColor}
+.brand{border-radius:2px}
+[data-theme="2"]{--rim-screen:#635f59;--rim-dial:#6a6761;--rim-key:#67645ec4;--rim-dark:#171716;--rim-line:#77736b}
+[data-theme="4"]{--rim-screen:#baafa4;--rim-dial:#bcb1a7;--rim-key:#bcb1a7bf;--rim-dark:#493f38;--rim-line:#bfb4ab}
+.feeding[data-receipt] .key.orange:after{content:'再记一笔';position:absolute;bottom:5%;font-weight:600;font-size:max(10px,.68em);left:0;width:100%;letter-spacing:.04em}
+#entry[aria-busy=true]{opacity:.85}
+#entry[aria-busy=true] .action{background:#d4c8b4}
+@media(max-width:1080px),(max-height:585px){
+ .controls{bottom:auto;gap:9px}
+ .controls:before{display:none}
+}
+@media(max-width:660px){
+ .controls{white-space:normal;line-height:1.2;gap:5px 10px}
+ .controls #edition{letter-spacing:0}
+ #mode{flex-basis:100%;text-align:center}
+ .feeding[data-receipt] .key.orange:after{display:none}
+}
+@media(forced-colors:active){button:focus-visible{outline:2px solid Highlight}}
 </style>
 <body data-theme="1">
 <main class="stage">
@@ -488,7 +516,7 @@ dial.onwheel=e=>{
  }
 }
 dial.onpointerdown=e=>{
- if(e.button!==0||!e.isPrimary||page==='form'||busy||report.open)return
+ if(e.button!==0||!e.isPrimary||page==='form'||busy||report.open||pull)return
  const r=dial.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2
  ignoreClick=false
  pauseDays()
@@ -511,7 +539,11 @@ dial.onpointermove=e=>{
  }else g.offset+=Math.atan2(Math.sin(t-g.last),Math.cos(t-g.last))*180/Math.PI
  g.last=t
  if(page==='stats'){
-   hideSlip();replay(g.offset<0?M().days:1);g.start=day-1;g.rot=rotation
+   const backwards=g.offset<0
+   hideSlip();replay(backwards?M().days:1)
+   // 切入回放时第一档只负责进入模式。同步重设直拖和绕轴的起点。
+   g.start=day-1;g.rot=rotation;g.offset=0;g.x=e.clientX;g.y=e.clientY
+   fx('tick');return
  }
  const timeline=page==='timeline',a=timeline?days:months(),step=timeline?360/days.length:30
  const z=bound(g.offset,-step*g.start-5,step*(a.length-1-g.start)+5)
@@ -583,10 +615,11 @@ function printTicket(job){
  <div class="ticketHint">↓　向下拖动或轻点取票　↓</div><button class="fold" data-key="home">收起凭条　↵</button></div>`
  node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label','正在出纸，点击可跳过动画')
  mouth.append(node)
+ stage.toggleAttribute('data-receipt',page==='receipt')
  stage.classList.add('printing','feeding')
  let blockClick=false,bounce=null
  node.onpointerdown=e=>{
-   if(!mouth.contains(node)||e.button!==0||!e.isPrimary||feed)return
+   if(wheelDrag||!mouth.contains(node)||e.button!==0||!e.isPrimary||feed)return
    if(bounce){bounce.cancel();bounce=null}
    blockClick=false
    pull={y:e.clientY,x:e.clientX,id:e.pointerId,last:e.clientY,t:e.timeStamp,speed:0,moved:false}
@@ -736,10 +769,17 @@ function form(b){
  e.preventDefault()
  const f=new FormData(e.target),fields=['id','date','cat','item','amount','pay'].map(k=>f.get(k))
  const before=db.months[fields[1].slice(0,7)]
+ const entry=e.target,confirmButton=entry.querySelector('.action'),label=confirmButton.textContent
+ entry.setAttribute('aria-busy','true');confirmButton.textContent='提交中…'
+ for(const control of entry.elements)control.disabled=true
  if(await send([b?'edit':'add',...fields])){
    month=fields[1].slice(0,7)
    if(b)note('修改完成','已修改内存账单 #'+b.id)
    else receipt(current(+fields[0]),before)
+ }else{
+   entry.removeAttribute('aria-busy');confirmButton.textContent=label
+   for(const control of entry.elements)control.disabled=false
+   entry.querySelector('input[name=amount]').focus()
  }
  }
  $('#entry input[name=item]').focus()
