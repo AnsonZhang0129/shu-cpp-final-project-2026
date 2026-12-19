@@ -281,7 +281,7 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
 <div class="keys"></div>
 </div></div>
 <aside class="side" hidden></aside>
-<div class="controls"><span id="edition"></span><button class="sw" style="background:#d2c7b8" title="01 暖灰铝银"></button><button class="sw" style="background:#323230" title="02 石墨黑"></button><button class="sw" style="background:#ece1cc" title="03 复古象牙"></button><button class="sw" style="background:#957762" title="04 钛铜"></button><span id="mode"></span><button id="printAgain">试打小票 · P</button><button id="sound" aria-pressed="false">机械声 · 关</button></div>
+<div class="controls"><span id="edition"></span><button class="sw" style="background:#d2c7b8" title="01 暖灰铝银"></button><button class="sw" style="background:#323230" title="02 石墨黑"></button><button class="sw" style="background:#ece1cc" title="03 复古象牙"></button><button class="sw" style="background:#957762" title="04 钛铜"></button><span id="mode"></span><button id="printAgain">试打小票 · P</button><button id="sound" aria-pressed="true">机械声 · 开</button></div>
 </main>
 <dialog id="report"><div class="tools"><button id="back">← 返回设备</button><button id="download">导出只读月报（不可导回）</button><button id="print">打印 / PDF</button></div><article></article></dialog>
 <script>
@@ -327,10 +327,32 @@ function gauge(limit,used,over){
  $('.hand').style.opacity=limit?'1':'.16'
  $('#pr').textContent=!limit?'—':over?'OVER':percent(10000-used)
 }
-// 机械音只用短促的滤波噪声。第一次点击开关后才创建音频设备。
-let audio=null,noise=null,soundOn=false,motor=null
+// 机械音只用短促的滤波噪声。默认开启，首次操作时再初始化音频。
+let audio=null,noise=null,soundOn=true,motor=null
+function audioUnavailable(){
+ soundOn=false
+ const button=$('#sound')
+ button.textContent='音效不可用';button.disabled=true
+ button.setAttribute('aria-pressed','false')
+}
+function prepareAudio(){
+ if(!soundOn)return
+ try{
+   if(!audio){
+     audio=new AudioContext()
+     noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+     const a=noise.getChannelData(0)
+     for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
+   }
+   if(audio.state==='suspended')audio.resume().catch(audioUnavailable)
+ }catch{audioUnavailable()}
+}
+// 在首次按键、拖转或点击时解锁浏览器音频，走纸定时器也能直接发声。
+for(const event of ['pointerdown','keydown','click']){
+ document.addEventListener(event,prepareAudio,true)
+}
 function fx(type){
- if(!soundOn||!noise)return
+ if(!soundOn||!noise||audio.state==='suspended'&&!navigator.userActivation?.isActive)return
  const [length,hz,level]={
    key:[.052,820,.28],tick:[.027,2300,.12],feed:[.024,1150,.075],tear:[.16,3100,.12]
  }[type]
@@ -347,19 +369,11 @@ function fx(type){
  src.connect(filter).connect(amp).connect(audio.destination)
  src.start(t,Math.random()*.2,length)
 }
-$('#sound').onclick=async function(){
- try{
-   if(!audio){
-     audio=new AudioContext()
-     noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
-     const a=noise.getChannelData(0)
-     for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
-   }
-   if(!soundOn)await audio.resume()
-   soundOn=!soundOn
-   this.textContent=soundOn?'机械声 · 开':'机械声 · 关'
-   this.setAttribute('aria-pressed',String(soundOn));fx('key')
- }catch{soundOn=false;this.textContent='音效不可用';this.disabled=true}
+$('#sound').onclick=function(){
+ soundOn=!soundOn
+ this.textContent=soundOn?'机械声 · 开':'机械声 · 关'
+ this.setAttribute('aria-pressed',String(soundOn))
+ if(soundOn){prepareAudio();fx('key')}
 }
 function stopMotor(){clearInterval(motor);motor=null}
 // 每格代表账单日期，不推测用户实际录入的先后顺序。金额以分累加。
@@ -467,6 +481,7 @@ dial.onclick=e=>{
 }
 dial.onwheel=e=>{
  if(e.ctrlKey||!e.deltaY)return
+ prepareAudio()
  e.preventDefault()
  if(performance.now()-scrollAt>(page==='timeline'?70:200)){
    turn(Math.sign(e.deltaY));scrollAt=performance.now()
