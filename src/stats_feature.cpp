@@ -1,7 +1,10 @@
 #include "common.h"
 
+#include <iomanip>
 #include <iostream>
 #include <limits>
+#include <map>
+#include <sstream>
 
 using namespace std;
 
@@ -31,6 +34,29 @@ bool accumulate(long long& total, long long cents) {
     return true;
 }
 
+// 计算占比并格式化成两位小数的字符串
+string ratioText(long long part, long long whole) {
+    ostringstream out;
+    long double ratio = whole > 0 ? static_cast<long double>(part) * 100 / whole : 0.0L;
+    out << fixed << setprecision(2) << ratio << '%';
+    return out.str();
+}
+
+// 按固定名称顺序打印分组清单，缺的组补 0.00
+void printGroup(const string& title, const vector<string>& names,
+                const map<string, long long>& amounts, long long total) {
+    cout << title << '\n';
+    for (const string& name : names) {
+        long long cents = 0;
+        map<string, long long>::const_iterator it = amounts.find(name);
+        if (it != amounts.end()) {
+            cents = it->second;
+        }
+        cout << "  " << name << "  " << moneyText(cents) << " 元  "
+             << ratioText(cents, total) << '\n';
+    }
+}
+
 }  // namespace
 
 void statsMenu(const Ledger& ledger) {
@@ -48,6 +74,9 @@ void statsMenu(const Ledger& ledger) {
     long long total = 0;
     long long count = 0;
     long long highest = 0;
+    map<string, long long> byCategory;
+    map<string, long long> byPayType;
+
     for (const Node* node = ledger.head; node; node = node->next) {
         if (!monthMatches(node->bill, month)) {
             continue;
@@ -60,6 +89,8 @@ void statsMenu(const Ledger& ledger) {
         if (cents > highest) {
             highest = cents;
         }
+        byCategory[node->bill.category] += cents;
+        byPayType[node->bill.payType] += cents;
     }
 
     cout << (month.empty() ? "全期" : month)
@@ -69,16 +100,17 @@ void statsMenu(const Ledger& ledger) {
         return;
     }
 
-    // 平均每笔四舍五入到分
     long long average = (total * 2 + count) / (2 * count);
     cout << "平均每笔 " << moneyText(average) << " 元。\n"
          << "最高单笔 " << moneyText(highest) << " 元，对应账单：\n";
 
-    // 第二遍：并列最高的账单全部列出
     printBillHeader();
     for (const Node* node = ledger.head; node; node = node->next) {
         if (monthMatches(node->bill, month) && toCents(node->bill.amount) == highest) {
             printBill(node->bill);
         }
     }
+
+    printGroup("各类别支出和占比", categories, byCategory, total);
+    printGroup("各支付方式支出和占比", payTypes, byPayType, total);
 }
