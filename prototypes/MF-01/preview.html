@@ -23,8 +23,6 @@ box-shadow:inset 2px 2px 2px #fffc,inset -2px -2px 2px #0005,inset 0 0 0 5px #ff
 .slot:before{content:'';position:absolute;inset:39% 3% 15%;background:#080705;border-radius:.28cqw;box-shadow:0 1px #fff4,inset 0 .35cqw .45cqw #000}
 .stub{position:absolute;top:53%;left:6%;width:88%;height:74%;filter:drop-shadow(.54cqw 1.3cqw .68cqw #30200f68)}
 .stub:after{content:'';display:block;height:100%;background:linear-gradient(#6f6357,#f1eade 15%,#fffaf1 80%,#f9f5ec);mask:linear-gradient(#000 0 0) top/100% calc(100% - .27cqw) no-repeat,conic-gradient(from -45deg at 50% 100%,black 90deg,transparent 0) bottom/.7cqw .44cqw repeat-x}
-.printing .stub{animation:feed .56s steps(4)}.printing .slot:after{content:'';position:absolute;height:.45cqw;width:.5cqw;right:3.6%;top:62%;background:#fff9cd;box-shadow:0 0 .5cqw .3cqw orange,0 .7cqw 2cqw 1cqw #ff8700b0}
-@keyframes feed{from{height:10%}to{height:128%}}
 .rule,.sep{position:absolute;background:#130d086b;box-shadow:1px 1px 0 #fff7}.rule{top:36%;left:4%;right:4%;height:1px}.sep{height:25%;top:8%;width:1px;left:50%}.sep.right{left:76.2%}
 .dial{position:absolute;left:53%;top:4.5%;width:20.4%;aspect-ratio:1.13;background:radial-gradient(ellipse at 45% 35%,#33312d,#151514 67%);border-radius:50% 50% 21% 21% / 56% 56% 27% 27%;box-shadow:0 .18cqw .1cqw #fffd,0 -.26cqw .15cqw #554e47,inset .2cqw .5cqw .6cqw black,inset -.15cqw -.13cqw .08cqw #aaa29b;overflow:hidden}
 .dial svg{width:100%;height:100%}.hand{transform-origin:110px 105px;transition:transform .52s cubic-bezier(.28,.82,.4,1.04);filter:drop-shadow(2px 4px 2px #000)}
@@ -58,11 +56,10 @@ input,select{width:100%;min-width:0;padding:.25em .4em;color:#f9f8ee;border:1px 
 .field{display:grid;grid-template-columns:5em 1fr;gap:.35em;align-items:center;margin:.26em 0}.field input,.field select{height:1.92em}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:.45em}.fields .field{grid-template-columns:3em 1fr}
 .error{color:#ffb27c;font-size:.94em}.note{line-height:1.65;font-size:1em;padding:.3em 0;overflow-wrap:anywhere}
-.side{position:relative;width:min(27vw,46dvh);margin-left:3vw;filter:drop-shadow(.6vw 1.2vw .7vw #2e1d0f55);animation:arrive .55s ease-out both;container-type:inline-size}
+.side{position:relative;width:min(27vw,46dvh);margin-left:3vw;filter:drop-shadow(.6vw 1.2vw .7vw #2e1d0f55);container-type:inline-size}
 .withSlip .chassis{width:min(62vw,140dvh)}
 .paper{position:relative;background:#fcf8ef;color:#221f1b;padding:8% 7%;box-shadow:inset 0 0 34px #cdbea357;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);font-size:4.7cqw;line-height:1.6;overflow-wrap:anywhere}
 .paper:before{opacity:.12}.paper hr{border:0;border-bottom:1px dashed}.paper strong{font-size:10.4cqw;letter-spacing:-.04em}.paper h3{margin:0}.paper .close{position:absolute;right:4%;top:2%;font-size:6cqw}.tear{height:5px;background:conic-gradient(from -45deg at bottom,#fcf8ef 90deg,transparent 0) 0 0/10px 5px}.tear.end{transform:rotate(180deg)}
-@keyframes arrive{0%{opacity:0;transform:translate(-25%,10%) rotate(-4deg)}100%{opacity:1;transform:none}}
 #wave{display:flex;height:6em;gap:2px;align-items:end;border-bottom:1px solid white;position:relative;margin:1em 0 .25em}
 #wave i{background:#d5f4eb;flex:1;height:var(--end);animation:level .9s ease-in-out both;animation-delay:var(--wait)}
 #wave:after{content:'';border-top:1px dashed var(--accent);top:0;position:absolute;width:100%}
@@ -99,30 +96,122 @@ article h3{border-bottom:3px double;padding-bottom:.4em}
 @media print{#report[open]{margin:0;position:static;inset:auto;display:block;max-height:none;overflow:visible}article h1{font-size:52pt}td{padding:.58em .25em}.matrix{font-size:8.5pt}}
 @media(max-width:660px){.matrix{font-size:7px}.matrix td:first-child,.matrix th:first-child{width:7em}.matrix b{max-width:90%}}
 @media(min-width:901px) and (max-width:1180px){.withSlip .oled{font-size:1.58cqw}}
+
+/* MF-01 / 1.1  材质和光源固定在机身上，刻线跟随轴旋转。 */
+.chassis{border-radius:min(1.9vw,26px);background:
+  linear-gradient(117deg,#fff3,transparent 46%,#120c0510),
+  linear-gradient(177deg,#fff2,transparent 55%,#160f070d),var(--metal);
+  box-shadow:inset .16vw .18vw .14vw #ffffffc9,inset -.22vw -.19vw .19vw #2c21184f,inset 0 0 0 .44vw #ffffff27,0 .13vw .08vw #544a4077,0 .38vw 0 var(--edge),0 .83vw 0 var(--edge),0 .92vw .1vw #30261cdc,.3vw 1.6vw 1.2vw -.65vw #21180fb5,1.65vw 2.6vw 2.6vw -.7vw #201a1280,2.6vw 3.4vw 6vw -2vw #24190873;transition:none}
+.chassis:before{opacity:.105;mix-blend-mode:soft-light}
+[data-theme="1"]{--metal:#cbbfb1}
+[data-theme="2"] .key.exit{--face:#716a62;color:#fff}
+[data-theme="4"]{--metal:#a79a8e;--text:#181715}
+[data-theme="4"] .key.exit{--face:#574f4a;color:#fff}
+[data-theme="4"] .chassis:after{opacity:.35}
+.key{background:linear-gradient(171deg,#ffffff14,transparent 48%,#0002),radial-gradient(ellipse at 58% 12%,#0001,transparent 86%),var(--face);
+ box-shadow:inset 1px 1.5px 1.2px #ffffff70,inset -1px -1px 1.5px #0d0b084d,
+ 0 .48cqw .08cqw color-mix(in srgb,var(--face),#080604 49%),0 .26cqw .04cqw .34cqw #181513,
+ 0 .29cqw .25cqw .38cqw #251c1960,.24cqw 1cqw .64cqw -.2cqw #24161070,0 .28cqw 0 .49cqw #ffffff68}
+.key:before{opacity:.065}.dirty .lamp{box-shadow:0 0 0 .16cqw #402914,0 0 .52cqw .26cqw #f80}
+.brand{letter-spacing:.06em;font-size:1.7cqw}
+.dial{border-radius:50% 50% 19% 19%/55% 55% 33% 33%;background:linear-gradient(132deg,#fff1,transparent 37%,#fff1 39%,transparent 65%),radial-gradient(ellipse at 50% 44%,#2b2926,#131312 93%);box-shadow:0 -.18cqw .1cqw #594f45,0 .12cqw .1cqw .24cqw #ffffffad,inset .14cqw .51cqw .17cqw #070605,inset .5cqw .92cqw .9cqw #0a0908ce}
+.wheel{--r:0deg;top:6.55%;width:14.6%;right:5.05%;border-radius:50%;cursor:grab;user-select:none;touch-action:none;filter:none;isolation:isolate;outline-offset:4px}
+.wheel:before,.wheel:after,.wheel span,.wheel i{position:absolute;border-radius:50%;pointer-events:none}
+.wheel:before{content:'';inset:-11%;background:repeating-conic-gradient(from -.6deg,#251c13b5 0deg 1.2deg,transparent 1.2deg 15deg);mask:radial-gradient(closest-side,transparent 88%,#000 89% 96%,transparent 97%);clip-path:polygon(0 0,100% 0,100% 100%,65% 100%,50% 50%,35% 100%,0 100%)}
+.wheel:after{content:'';inset:4% 4% 0%;z-index:-1;background:#38332e;box-shadow:0 .18cqw .2cqw #0e0b08,0 .45cqw .42cqw #1b1411a0,.6cqw 1.32cqw .77cqw #271d1382,.85cqw 1.65cqw 1.32cqw #21150752}
+.rim{inset:1.6%;border-radius:50%;box-shadow:inset 0 .16cqw .16cqw #fff8,inset 0 -.33cqw .31cqw #0008,0 .06cqw .13cqw #0009;overflow:hidden;
+ background:conic-gradient(from -75deg,#a4988a,#fff9ed 10%,#999083 26%,#e6ddd0 32%,#665e53 42%,#b1a497 50%,#4e453d 62%,#bcb0a3 76%,#fffcf1 87%,#a4988a)}
+.rim:before,.rim:after{content:'';position:absolute;inset:0;border-radius:50%}
+.rim:before{background:repeating-conic-gradient(from 1deg,#fff9 0 .7deg,#544d45ae 1.3deg 2.35deg,#fff6 3deg 3.6deg);transform:rotate(var(--r));mix-blend-mode:hard-light;transition:transform .25s}
+.rim:after{background:linear-gradient(118deg,#fff4,#fff0 28%,#0804010f 58%,#17120d56 76%,#fff2)}
+.wheel .cap{inset:8.2%;border:0;box-shadow:0 0 0 .11cqw #312b24,0 0 0 .25cqw #d8cfc1,0 .29cqw .27cqw .25cqw #160d086b,inset .1cqw .12cqw .12cqw #fff2,inset -.17cqw -.15cqw .24cqw #0007;
+ background:repeating-radial-gradient(circle,#fff0 0px,#fff0 1.75px,#fff1 2px),conic-gradient(from -30deg,#4c4946,#262625 21%,#3d3b39 44%,#292826 68%,#4c4946);font-size:1.95cqw;font-weight:500;text-shadow:0 1px #080808}
+.wheel .cap:before{display:none}
+.wheel .needle{inset:8.2%;transform:rotate(var(--r));transition:transform .28s cubic-bezier(.26,.8,.34,1.16)}
+.needle:before{content:'';position:absolute;top:1%;left:48%;width:4%;height:19%;background:linear-gradient(90deg,#c84405,#ff7b14 37%,#ff932b);border-radius:.21cqw;box-shadow:inset 0 1px 1px #612400,0 .09cqw .08cqw #fff3}
+.wheel.dragging{cursor:grabbing}.dragging .needle,.dragging .rim:before{transition:none}
+.wing{font-size:1.03cqw;width:3.6%;top:11%;height:16%}.wing.next{right:.35%}.wing.prev{left:76.6%}.wheelYear{right:7.3%;top:32%;font-size:1.08cqw}
+.mainValue{display:flex;align-items:baseline;gap:.5em;line-height:1.3;padding:.1em 0 .25em}.mainValue b{margin-left:auto}
+.subhead{font-size:.92em;color:#c6c6be}.fields .field input,.field select,.field input{background:linear-gradient(90deg,#fff1,transparent);border:none;border-bottom:1px solid #7d7e79;border-radius:0;padding:0 .32em}.field input:focus,.field select:focus{outline:none;border-color:var(--accent);color:var(--accent)}option{color:#fff;background:#191817}
+.oled{box-shadow:inset .18cqw .28cqw 1.2cqw #050404,0 0 0 .13cqw #201f1b,0 .16cqw .08cqw .18cqw #fffc,0 -.12cqw .09cqw .18cqw #493d34}
+.slot{z-index:4;background:linear-gradient(176deg,#45413c,#201e1b);box-shadow:inset 0 .08cqw .15cqw #fff6,0 -.14cqw .13cqw #100f0d,0 .39cqw .16cqw #15100d,0 .58cqw .19cqw #fff8}
+.slot:before{background:linear-gradient(#10100f,#000 44%,#0f0e0c);border-bottom:1px solid #443e38}
+.slot .light{position:absolute;right:3.35%;width:1.22%;height:7%;top:56%;background:#46372b;border-radius:1px;box-shadow:inset 0 1px 1px #000}
+.printing .light{background:#fff4b1;box-shadow:0 0 .4cqw .22cqw #ff9300,0 1cqw 1.6cqw .7cqw #ff820076;animation:led .33s steps(2) infinite}
+@keyframes led{50%{opacity:.65}}
+.stub{height:62%;z-index:1;cursor:pointer}
+.stub:after{border-radius:1px;background:linear-gradient(#65584c,#e0d7c9 10%,#fcf8ed 28%,#f6f1e7 94%,#fffaf0)}
+.stub:focus-visible{outline-offset:.4em}
+.mouth{position:absolute;top:53%;left:6%;width:88%;pointer-events:none;clip-path:inset(0 -40% -40% -40%);container-type:inline-size;z-index:3}
+.mouth:after{content:'';position:absolute;inset:0 0 auto;height:5.4cqw;background:linear-gradient(#38281ec7,#21140938 26%,transparent 95%);pointer-events:none}
+.mouth:empty{display:none}.mouth .ticket{cursor:grab;filter:drop-shadow(.7cqw 3cqw 2cqw #1b0d0580);touch-action:none}
+.ticket{position:relative;pointer-events:auto;user-select:none;will-change:transform;transform-origin:50% 0;outline:none}
+.ticket:focus-visible .paper{box-shadow:inset 0 0 0 2px #e78a40}
+.ticket .paper{font:4.34cqw/1.32 Consolas,'Microsoft YaHei',monospace;padding:7.6% 7.5% 5%;letter-spacing:.005em;color:#24211e;box-shadow:none;
+ background:linear-gradient(100deg,#d6cfc4 0%,transparent 1.5%,#fff7 38%,transparent 74%,#ad9c8e30 99%,#d8cfc1),linear-gradient(177deg,#ece6da,#fffdf5 18%,#f9f4e8 57%,#fffdf7 85%,#f1eadf);
+ clip-path:none;mask:linear-gradient(#000 0 0) center / 100% calc(100% - 1.5cqw) no-repeat,conic-gradient(from -45deg at bottom,#000 90deg,transparent 0) bottom/1.88cqw 1cqw repeat-x,conic-gradient(from 135deg at top,#000 90deg,transparent 0) top/1.88cqw 1cqw repeat-x}
+.paper:before{opacity:.24;mix-blend-mode:soft-light}
+.paper h3{font-size:5.25cqw;font-weight:bold;letter-spacing:.045em}.paper hr{margin:3.15cqw 0;border:0;border-top:.36cqw dashed #796f61}
+.paper strong{display:block;letter-spacing:-.055em;font-size:10.3cqw;line-height:1.25;margin:1.5cqw 0}.paper .pair{gap:.2em}
+.paper .meta{font-size:3.7cqw;letter-spacing:.07em;color:#5d5041}
+.paper .memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54cqw}
+.paper .noteLine{font-size:3.92cqw;white-space:nowrap;letter-spacing:-.02em}
+.paper .endmark{margin-top:3.5cqw;font-size:3.38cqw;letter-spacing:.11em;text-align:center;border-top:.65cqw double #70665c;padding-top:2.6cqw}
+.paper .ticketHint{font-size:3.55cqw;color:#994119;text-align:center;margin-top:2.5cqw}
+.ticket .close{top:5.3%;right:5.8%;line-height:1;padding:1%;display:none}
+.side{margin-left:3vw;animation:none;filter:drop-shadow(.5vw 1.1vw .61vw #30241860)}
+.side .close{display:block}.side .ticketHint{display:none}.side .ticket{transform:rotate(.65deg)}
+.mouth .ticket:active{cursor:grabbing}
+.feeding .stub{visibility:hidden}.controls{gap:10px;bottom:5px}
+#printAgain{font:inherit;border-left:1px solid #6e6156;padding-left:11px;letter-spacing:.05em}
+#hint{position:absolute;top:26%;left:50%;transform:translateX(-50%);font-size:1.12cqw;letter-spacing:.08em;white-space:nowrap}
+.slot .stub:hover:after{filter:brightness(1.04)}
+#printAgain:hover{text-decoration:underline}
+@media(min-width:901px) and (min-height:541px){.withSlip .chassis{width:min(62vw,136dvh,1100px)}.side{width:min(29vw,53dvh,470px)}}
+@media(max-width:660px){
+.wheel{width:17.5%;top:9%;right:5%}.wheel .cap{font-size:3.15cqw}.brand{font-size:3cqw}
+.slot{height:12cqw}.mouth{width:88%}.mouth .ticket{filter:drop-shadow(1px 4px 4px #241c1488)}
+.controls{max-width:100%;font-size:10px;gap:7px}
+}
+@media(max-height:700px){article h1{font-size:44px;margin:0}.tools{padding:7px 5%}article{padding:1.6% 4%}article p{margin:.6em 0}.matrix{margin:.8em 0}.matrix td,.matrix th{padding:.2em 0}article h2{font-size:18px}}
+@media screen{.tools{background:#f1eee6;color:#282622;border-bottom:1px solid #b3a69b}.tools #download{color:#9a3511}}
+
+.wheel:before{clip-path:polygon(0 0,100% 0,100% 45%,50% 50%,100% 55%,100% 100%,65% 100%,50% 50%,35% 100%,0 100%,0 55%,50% 50%,0 45%)}
+.rim{background-color:#a99e91}.wheel:after{box-shadow:0 .16cqw .15cqw #0e0b08,.09cqw .31cqw .32cqw #1b1411a0,.58cqw .85cqw .77cqw #271d1382,.85cqw 1cqw 1.32cqw #21150752}
+.wheelYear{top:32.45%}.wing.prev{left:76.45%}.wing.next{right:.58%}
+.chassis:before{opacity:.103;mix-blend-mode:overlay}
+.oled{transition:filter .22s}.feeding .oled{filter:brightness(.37)}
+.feeding .oled :is(.row,.command){pointer-events:none}
+.mouth .paper{background-color:#fffaf1;mask:linear-gradient(#000 0 0) top / 100% calc(100% - .8cqw) no-repeat,conic-gradient(from -45deg at bottom,#000 90deg,transparent 0) bottom/1.88cqw 1cqw repeat-x}
+.mouth:after{height:11cqw;background:linear-gradient(#201610ce,#21140938 19%,#fff2 55%,transparent 100%)}
+.printing .mouth:after{background:linear-gradient(#1c120bf0,#846f5830 18%,#fcf6df6e 34%,transparent 95%)}
+.ticket .paper{background-color:#fcf8ed}.mouth .ticket:active{filter:drop-shadow(.9cqw 5.5cqw 2.8cqw #1b0d0590)}
+.controls{color:#302923}.controls #printAgain{font-weight:700}
+@media(max-width:660px){.controls{max-width:93vw;line-height:2}.mouth .ticketHint{font-size:5.5cqw}.wheel{top:10%}.oled{padding:10px}}
 </style>
 <body data-theme="1">
 <main class="stage">
 <div class="chassis">
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <button class="brand" title="切换配色">MARGIN MF-01 // LEDGER INSTRUMENT</button>
-<div class="slot"><div class="stub"></div></div><i class="sep"></i><i class="sep right"></i><i class="rule"></i>
+<div class="slot"><button class="stub" aria-label="试打凭条" title="试打凭条 · P"></button><i class="light"></i><div class="mouth"></div></div><i class="sep"></i><i class="sep right"></i><i class="rule"></i>
 <div class="dial"><svg viewBox="0 0 220 195"><g id="ticks"></g>
-<g fill="#f9f5e9" font-size="13" text-anchor="middle"><text x="55" y="142">0%</text><text x="165" y="142">100%</text><text x="110" y="150" id="pr">—</text><text x="110" y="171" font-size="11.5" letter-spacing="1">POWER RESERVE</text><text x="57" y="161" fill="#ff6d48" font-size="10">OVER</text></g>
-<g class="hand"><path d="M106 109L109 22L112 22L114 109Z" fill="#ede7db"/><circle cx="110" cy="105" r="10" fill="#b7aaa0" stroke="#fff"/><path d="M103 111L117 100" stroke="#6d655a"/></g></svg></div>
-<button class="wing prev" aria-label="上月"></button><button class="wheel" title="切换有记录或预算的月份，可使用滚轮和左右方向键"><span class="rim"></span><span class="cap"></span></button><button class="wing next" aria-label="下月"></button><span class="wheelYear"></span>
+<g fill="#f9f5e9" font-size="13" text-anchor="middle"><text x="62" y="135">0%</text><text x="158" y="135">100%</text><text x="110" y="153" id="pr">—</text><text x="110" y="171" font-size="11.5" letter-spacing="1">POWER RESERVE</text><text x="57" y="151" fill="#ff6d48" font-size="10">OVER</text></g>
+<g class="hand"><path d="M106 109L109 22L112 22L114 109Z" fill="#ede7db"/><circle cx="110" cy="105" r="10" fill="#b7aaa0" stroke="#fff"/></g></svg></div>
+<button class="wing prev" aria-label="上月"></button><button class="wheel" title="拖转或滚动切月 · 支持左右方向键"><span class="rim"></span><span class="cap"></span><i class="needle"></i></button><button class="wing next" aria-label="下月"></button><span class="wheelYear"></span>
 <div class="oled"><header class="head"></header><div id="display"></div><footer class="foot"></footer></div>
 <div class="keys"></div>
 </div>
 <aside class="side" hidden></aside>
-<div class="controls"><span id="edition"></span><button class="sw" style="background:#d2c7b8" title="01 暖灰铝银"></button><button class="sw" style="background:#323230" title="02 石墨黑"></button><button class="sw" style="background:#ece1cc" title="03 复古象牙"></button><button class="sw" style="background:#957762" title="04 钛铜"></button><span id="mode"></span></div>
+<div class="controls"><span id="edition"></span><button class="sw" style="background:#d2c7b8" title="01 暖灰铝银"></button><button class="sw" style="background:#323230" title="02 石墨黑"></button><button class="sw" style="background:#ece1cc" title="03 复古象牙"></button><button class="sw" style="background:#957762" title="04 钛铜"></button><span id="mode"></span><button id="printAgain">试打小票 · P</button></div>
 </main>
-<dialog id="report"><div class="tools"><button id="back">← 返回设备</button><button id="download">导出本月 HTML</button><button id="print">打印 / PDF</button></div><article></article></dialog>
+<dialog id="report"><div class="tools"><button id="back">← 返回设备</button><button id="download">导出只读月报（不可导回）</button><button id="print">打印 / PDF</button></div><article></article></dialog>
 <script>
 const live=false, initial={"rev":0,"date":"2026-12-18","categories":["餐饮","交通","学习","娱乐","其他"],"payments":["微信","支付宝","校园卡","现金","其他"],"months":{"2026-11":{"days":30,"done":30,"progress":10000,"used":0,"actual":0,"status":"未设置","remaining":"-14.80","total":"14.80","limit":"0.00","past":"14.80","future":"0.00","daily":null,"cats":[["餐饮","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","2.00","13.51%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,200]],["学习","12.80","86.49%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1280,0]],["娱乐","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":7,"date":"2026-11-29","cat":"学习","item":"打印讲义","pay":"支付宝","amount":"12.80"},{"id":8,"date":"2026-11-30","cat":"交通","item":"公交车票","pay":"现金","amount":"2.00"}]},"2026-12":{"days":31,"done":17,"progress":5484,"used":1323,"actual":991,"status":"正常","remaining":"1041.20","total":"158.80","limit":"1200.00","past":"118.90","future":"39.90","daily":"74.37","cats":[["餐饮","37.00","23.30%",[0,0,0,0,0,0,3700,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","4.00","2.52%",[400,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["学习","79.80","50.25%",[0,3990,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3990,0,0,0,0,0,0,0,0,0,0,0,0]],["娱乐","32.00","20.15%",[0,0,0,0,0,0,0,0,0,0,0,3200,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","6.00","3.78%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,600,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":1,"date":"2026-12-07","cat":"餐饮","item":"食堂午饭","pay":"校园卡","amount":"18.50"},{"id":2,"date":"2026-12-01","cat":"交通","item":"地铁通勤","pay":"微信","amount":"4.00"},{"id":3,"date":"2026-12-02","cat":"学习","item":"C++ 习题册","pay":"支付宝","amount":"39.90"},{"id":4,"date":"2026-12-07","cat":"餐饮","item":"食堂晚饭","pay":"校园卡","amount":"18.50"},{"id":5,"date":"2026-12-12","cat":"娱乐","item":"校园电影","pay":"微信","amount":"32.00"},{"id":6,"date":"2026-12-15","cat":"其他","item":"洗衣费","pay":"支付宝","amount":"6.00"},{"id":10,"date":"2026-12-19","cat":"学习","item":"数据结构书","pay":"微信","amount":"39.90"}]},"2027-01":{"days":31,"done":0,"progress":0,"used":0,"actual":0,"status":"未设置","remaining":"-8.00","total":"8.00","limit":"0.00","past":"0.00","future":"8.00","daily":null,"cats":[["餐饮","8.00","100.00%",[800,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["学习","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["娱乐","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":9,"date":"2027-01-01","cat":"餐饮","item":"早饭","pay":"校园卡","amount":"8.00"}]}},"count":10};
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const el=$('#display'), stage=$('.stage'), side=$('.side'),report=$('#report')
-let db=initial,month=db.months['2026-12']?'2026-12':Object.keys(db.months)[0],page='home',order=0,buffer='',busy=false,rotation=0,dirty=false
+let db=initial,month=db.months['2026-12']?'2026-12':Object.keys(db.months)[0],page='home',order=0,buffer='',busy=false,rotation=0,dirty=live&&initial.rev>0
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const money=n=>String(n).replace(/\B(?=(\d{3})+\.)/g,',')
 const percent=n=>(n/100).toFixed(2)+'%'
@@ -151,20 +240,160 @@ function sync(){
  for(const [s,k] of [['.prev',i-1],['.next',i+1]]){
    $(s).textContent=a[k]?a[k].slice(5)+'月':'—';$(s).disabled=!a[k]
  }
- $('.rim').style.transform=`rotate(${rotation}deg)`
+ updateKnob()
  $('.hand').style.transform=`rotate(${m.status==='已超支'?-134:-120+Math.max(0,10000-m.used)*.024}deg)`
  $('.hand').style.opacity=+m.limit?'1':'.16'
  $('#pr').textContent=!+m.limit?'—':m.status==='已超支'?'OVER':percent(10000-m.used)
  $('.chassis').classList.toggle('dirty',dirty)
 }
+const dial=$('.wheel'),mouth=$('.mouth'),stub=$('.stub'),again=$('#printAgain')
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+const bound=(v,a,b)=>Math.max(a,Math.min(b,v))
+let feed=null,slip=null,pull=null,lastJob=null,wheelDrag=null,ignoreClick=false,scrollAt=-Infinity
+function setAngle(a){dial.style.setProperty('--r',a+'deg')}
+function updateKnob(){
+ const a=months()
+ rotation=(+month.slice(5)%12)*30
+ if(rotation>180)rotation-=360
+ const old=parseFloat(dial.style.getPropertyValue('--r'))||0
+ rotation+=Math.round((old-rotation)/360)*360
+ setAngle(rotation)
+ dial.setAttribute('aria-label',month+'，拖动或滚轮切换已记账月份')
+ dial.setAttribute('aria-disabled',String(a.length===1||page==='form'))
+}
 function turn(dir){
- if(busy||page==='form'||report.open)return
- let a=months(),next=a[a.indexOf(month)+dir]
- if(next){month=next;rotation+=45*dir;home()}
+ if(busy||page==='form'||page==='stop'||report.open)return
+ const a=months(),next=a[a.indexOf(month)+dir]
+ if(next){month=next;home()}
 }
 $('.prev').onclick=()=>turn(-1);$('.next').onclick=()=>turn(1)
-$('.wheel').onclick=()=>turn(month===months().at(-1)?-1:1)
-$('.wheel').onwheel=e=>{e.preventDefault();turn(Math.sign(e.deltaY))}
+dial.onclick=e=>{
+ if(e.detail&&ignoreClick){ignoreClick=false;return}
+ turn(month===months().at(-1)?-1:1)
+}
+dial.onwheel=e=>{
+ if(e.ctrlKey||!e.deltaY)return
+ e.preventDefault()
+ if(performance.now()-scrollAt>230){turn(Math.sign(e.deltaY));scrollAt=performance.now()}
+}
+dial.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary||page==='form'||busy||report.open)return
+ const r=dial.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2
+ ignoreClick=false
+ wheelDrag={x:e.clientX,y:e.clientY,cx,cy,rot:rotation,offset:0,start:months().indexOf(month),last:Math.atan2(e.clientY-cy,e.clientX-cx),linear:Math.hypot(e.clientX-cx,e.clientY-cy)<r.width*.24}
+ dial.setPointerCapture(e.pointerId);dial.classList.add('dragging')
+}
+dial.onpointermove=e=>{
+ const g=wheelDrag
+ if(!g||!e.isPrimary)return
+ const dx=e.clientX-g.x,dy=e.clientY-g.y
+ if(Math.hypot(dx,dy)>4)ignoreClick=true
+ if(!ignoreClick)return
+ const t=Math.atan2(e.clientY-g.cy,e.clientX-g.cx)
+ if(g.linear)g.offset=(Math.abs(dx)>=Math.abs(dy)?dx:-dy)*.85
+ else g.offset+=Math.atan2(Math.sin(t-g.last),Math.cos(t-g.last))*180/Math.PI
+ g.last=t
+ const a=months(),z=bound(g.offset,-30*g.start-6,30*(a.length-1-g.start)+6)
+ const i=bound(g.start+Math.round(z/30),0,a.length-1)
+ if(month!==a[i]){month=a[i];home()}
+ setAngle(g.rot+z)
+}
+dial.onlostpointercapture=()=>{wheelDrag=null;dial.classList.remove('dragging');updateKnob()}
+
+function flip(node,before,duration,tear=false){
+ if(reduce()||!node)return
+ const after=node.getBoundingClientRect(),dx=before.left-after.left,dy=before.top-after.top
+ const x=before.width/after.width,y=before.height/after.height
+ const frames=[{transform:`translate(${dx}px,${dy}px) scale(${x},${y})`,transformOrigin:'0 0'}]
+ if(tear)frames.push({offset:.25,transform:`translate(${dx+12}px,${dy+13}px) rotate(-3deg) scale(${x*.99},${y*.99})`,transformOrigin:'0 0'})
+ frames.push({transform:tear?'rotate(.65deg)':'none',transformOrigin:'0 0'})
+ node.animate(frames,{duration,easing:'cubic-bezier(.22,.67,.22,1)'})
+}
+function clearTicket(){
+ if(feed){feed.onfinish=null;feed.cancel();feed=null}
+ pull=null;slip=null
+ mouth.replaceChildren();side.replaceChildren();side.hidden=true
+ stage.classList.remove('printing','feeding','withSlip')
+ again.textContent=lastJob?'重打凭条 · P':'试打小票 · P'
+}
+function tearOff(){
+ if(!slip||!mouth.contains(slip))return
+ if(feed){feed.finish();completePrint()}
+ const machine=$('.chassis'),old=slip.getBoundingClientRect(),box=machine.getBoundingClientRect()
+ pull=null
+ slip.style.transform='';slip.removeAttribute('role');slip.removeAttribute('tabindex')
+ slip.removeAttribute('aria-label')
+ stage.classList.remove('printing','feeding');stage.classList.add('withSlip')
+ side.hidden=false;side.append(slip)
+ flip(machine,box,480)
+ flip(slip,old,720,true)
+ again.textContent='重打凭条 · P'
+ if(page==='receipt')for(const n of $$('#wave i,.well i'))n.getAnimations().forEach(a=>{a.currentTime=0;a.play()})
+ if(innerWidth<=900)side.scrollIntoView({block:'nearest',behavior:reduce()?'instant':'smooth'})
+}
+function completePrint(){
+ if(feed){feed.onfinish=null;feed.cancel();feed=null}
+ stage.classList.remove('printing')
+ again.textContent='取下小票 · P'
+ if(slip)slip.setAttribute('aria-label','小票已打印，向下拖或点击取下')
+}
+function printTicket(job){
+ clearTicket()
+ const {b,m,summary,impact,title}=job
+ const stamp=esc(String(b.id).padStart(4,'0'))
+ const budget=+m.limit?`<div class="pair"><span>${m.status==='已超支'?'已超支':'剩余预算'}</span><b>¥${money(m.remaining.replace('-',''))}</b></div>`:''
+ const node=document.createElement('section')
+ slip=node;node.className='ticket'
+ node.innerHTML=`<div class="paper"><button class="close" data-key="home" aria-label="收起凭条">×</button>
+ <h3>MARGIN&nbsp;&nbsp; / &nbsp;&nbsp;MF–01</h3><div class="meta">${title}　·　${b.date}</div><hr>
+ <div class="pair"><b class="memo">${esc(b.item)}</b><span>№ ${stamp}</span></div>
+ <div class="pair"><span>${b.cat}</span><span>${b.pay}</span></div>
+ <strong>CNY ${b.amount}</strong><hr>
+ <div class="noteLine">${summary}</div>${budget}${impact}
+ <div class="endmark">MF01　/　${b.date.replaceAll('-','')}　/　${stamp}</div>
+ <div class="ticketHint">↓　向下拖动或轻点取票　↓</div></div>`
+ node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label','正在出纸，点击可跳过动画')
+ mouth.append(node)
+ stage.classList.add('printing','feeding')
+ node.onpointerdown=e=>{
+   if(!mouth.contains(node)||e.button!==0||!e.isPrimary||feed)return
+   pull={y:e.clientY,x:e.clientX,id:e.pointerId}
+   node.setPointerCapture(e.pointerId)
+ }
+ node.onpointermove=e=>{
+   if(!pull||pull.id!==e.pointerId)return
+   let dist=e.clientY-pull.y
+   node.style.transform=`translateY(${bound(dist*.32,0,14)}px) rotate(${bound((e.clientX-pull.x)*.09,-3,3)}deg)`
+   if(dist>34)tearOff()
+ }
+ node.onpointercancel=()=>{pull=null;node.style.transform=''}
+ node.onpointerup=()=>{pull=null;node.style.transform=''}
+ node.onclick=()=>{if(mouth.contains(node))feed?completePrint():tearOff()}
+ node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click()}}
+ if(reduce()){completePrint();return}
+ // 纸的下沿先穿过出纸口。一次只移动一个纸卷，所有文字随纸一起移动。
+ const lead=stub.getBoundingClientRect().height/node.getBoundingClientRect().height
+ const stops=[[0,0],[.07,0],[.25,.21],[.296,.21],[.55,.54],[.59,.54],[.813,.83],[.855,.83],[.977,1],[1,1]]
+ const frames=stops.map(([offset,pos],i)=>{
+   const step=(stops[i+1]?.[1]??pos)-pos
+   return {offset,transform:`translateY(${(-100*(1-lead)*(1-pos)).toFixed(4)}%)`,easing:step?`steps(${Math.ceil(step*106)},end)`:'linear'}
+ })
+ again.textContent='出纸中 · P 跳过'
+ feed=node.animate(frames,{duration:3150,fill:'both'})
+ feed.onfinish=completePrint
+}
+function tryPrinter(single=null){
+ if(busy||page==='form'||page==='stop'||report.open)return
+ if(feed){completePrint();return}
+ if(slip&&mouth.contains(slip)){tearOff();return}
+ if(!single&&lastJob&&lastJob.b.date.slice(0,7)===month&&lastJob.rev===db.rev){
+   printTicket({...lastJob,title:'暂存凭条重印 · 未存盘'});return
+ }
+ const m=M(),b=single||m.rows.at(-1)
+ if(!b){note('暂无可试打记录','请先在本月记一笔。');return}
+ printTicket({b,m,title:'试打 · 账单详情',summary:`本月已记 ¥${m.total}（${m.rows.length} 笔）`,impact:'<div class="noteLine">仅供查看 · 不会新增记录</div>'})
+}
+again.onclick=stub.onclick=()=>tryPrinter()
 function footer(){
  $('.foot').innerHTML=`<span>${live?'● LIVE · 仅内存':'○ SNAPSHOT · 只读'}${dirty?'  <span class="lit">未存盘</span>':''}</span>`+
  (page==='home'?btn('E',buffer?'指令 &gt; '+buffer+'_':'[ E ]  月报  ↗',''):btn('home','↵ 返回',''))
@@ -184,17 +413,17 @@ function list(data){
  return data.map(b=>`<button class="row" data-id="${b.id}"><span>#${b.id}</span><span class="${b.date>db.date?'lit':''}">${b.date.slice(5)}</span><span>${b.cat}</span><span title="${esc(b.item)}">${esc(b.item)}</span><span>¥${b.amount}</span></button>`).join('')||'<div class="note">未找到账单</div>'
 }
 function hideSlip(){
- side.hidden=true;stage.classList.remove('withSlip','printing')
+ clearTicket()
 }
 function home(){
  hideSlip()
  const m=M()
  screen('home',`MF-01  /  ${month}  ·  ${m.rows.length} 笔`,`
- <div class="pair"><span>${m.daily?'剩余日均预算':m.status==='已超支'?'超出预算':'本月已记'}</span>
+ <div class="mainValue"><span>${m.status==='已用完'?'预算已用尽':m.daily?'剩余日均预算':m.status==='已超支'?'超出预算':'本月已记'}</span>
  <b class="readout">¥${money(m.daily||(m.status==='已超支'?m.remaining.slice(1):m.total))}</b>
  <span class="sub">${m.daily?'/ 天':'CNY'}</span></div>
  <div class="line"><span>已记 ¥${money(m.total)}</span><span>${+m.limit?(m.status==='已超支'?'已超支':'剩余 ¥'+money(m.remaining)):'未设预算'}</span></div>
- ${tracks(m)}<div class="line muted"><span>截至当日 ${m.past}</span><span>未来 ${m.future}</span><span>${m.days-m.done} 天剩余</span></div>
+ ${tracks(m)}<div class="line muted"><span>${m.done===m.days?`历史月份 · ${month} 已结束`:m.done===0&&month>db.date.slice(0,7)?`未开始 · 未来记录 ${m.future}`:`截至当日 ${m.past}</span><span>未来 ${m.future}</span><span>${m.days-m.done} 天剩余`}</span></div>
  <div class="recent">${list([...m.rows].reverse().slice(0,4))}</div>`)
 }
 function note(title,body,extra=btn('home','返回','action')){
@@ -202,7 +431,7 @@ function note(title,body,extra=btn('home','返回','action')){
 }
 function detail(b){
  screen('detail',`#${b.id}  /  ${b.date}`,`<div class="note">${esc(b.item)}<br>${b.cat} · ${b.pay}${b.date>db.date?' · 未来日期记录':''}</div>
- <b class="readout">¥${money(b.amount)}</b><div class="command">${btn('1','返回列表')}${live?btn('edit'+b.id,'修改')+btn('del'+b.id,'删除'):''}</div>`)
+ <b class="readout">¥${money(b.amount)}</b><div class="command">${btn('1','返回列表')}${btn('paper'+b.id,'打印凭条','action')}${live?btn('edit'+b.id,'修改')+btn('del'+b.id,'删除'):''}</div>`)
 }
 function browse(act){
  let a=[...M().rows].reverse()
@@ -283,18 +512,10 @@ function receipt(b,old){
  <div class="chartline"><div id="wave" style="--end:${db.level}%;--low:${db.pit}%">${Array.from({length:n},(_,i)=>`<i style="--wait:${i*15}ms;--pit:${i?'100%':'var(--low)'}"></i>`).join('')}</div>
  <div class="loupe" style="--drop:${drop}%"><div class="well"><i></i></div>
  <span class="zoom">×${zoom} 游标</span><span class="pointer" style="top:clamp(1.22em,var(--drop),5em)">${m.daily}</span></div></div>
- <div class="line muted"><span>12/18</span><span>预算均摊示意</span><span>12/31</span></div>${impact}`:`<p>${esc(b.item)} · ¥${b.amount}</p><p>本月合计 ¥${m.total} · ${m.status}</p>`
+ <div class="line muted"><span>${db.date.slice(5).replace("-","/")}</span><span>预算均摊示意</span><span>${month.slice(-2)}/${m.days}</span></div>${impact}`:`<p>${esc(b.item)} · ¥${b.amount}</p><p>本月合计 ¥${m.total} · ${m.status}</p>${m.status==="已超支"?`<p class="lit">已超支 ¥${m.remaining.slice(1)}</p>`:""}`
  screen('receipt','已新增 · 内存暂存',`${levels}<div class="command">${btn('home','完成')}${btn('2','再记一笔','action')}</div>`)
- stage.classList.add('withSlip','printing')
- side.innerHTML=`<div class="tear"></div><div class="paper"><button class="close" data-key="home" aria-label="收起凭条">×</button>
- <h3>MARGIN MF-01 // 余量</h3>校园消费凭条 · 仅内存<hr>
- <div class="pair">№ ${String(b.id).padStart(4,'0')}<span>${b.date}</span></div>
- <div>${esc(b.item.slice(0,22))}${b.item.length>22?'…':''}</div>${b.cat} / ${b.pay}<br>
- <strong>CNY ${b.amount}</strong><hr>
- <div>本月 ¥${old?.total||'0.00'} → ¥${m.total}</div>
- ${+m.limit?`<div>预算余额 ¥${m.remaining}</div>`:''}${impact}<hr>
- 尚未写入账本文件</div><div class="tear end"></div>`
- side.hidden=false
+ lastJob={b,m,rev:db.rev,title:'暂存凭条 · 未存盘',summary:`本月 ¥${old?.total||'0.00'} → ¥${m.total}`,impact}
+ printTicket(lastJob)
 }
 function showReport(){
  const m=M(),a=[...m.rows].sort((a,b)=>a.date.localeCompare(b.date))
@@ -321,15 +542,20 @@ async function action(k){
  if(!live&&['2','3','4','8','9','10'].includes(k))return readOnly()
  if(['1','3','4','5','6'].includes(k))return browse(k)
  if(k==='2')return form()
- if(k==='7'||k==='E')return showReport()
+ if(k==='7'){
+    const m=M()
+    note(month+' · 分类统计',m.cats.map(([name,sum,pct])=>`<div class="line"><span>${name}</span><span>¥${sum}　${pct}</span></div>`).join(''),btn('home','返回')+btn('E','完整月报','action'));return
+ }
+ if(k==='E')return showReport()
  if(k==='8')return budget()
  if(k==='9'||k==='10')return note('文件模块 · 待接入','本原型仅在内存中演示，退出后修改会丢失。可以导出本月只读报告。',btn('home','返回')+btn('E','月报','action'))
  if(k==='0')return live?note('退出本机演示','关闭后将丢弃本次全部内存修改。',btn('home','取消')+btn('quit','确定退出','action')):note('只读快照','关闭此标签页即可退出。')
  if(k==='quit'){
    try{const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:'quit'});if(!res.ok)throw Error()
-   screen('stop','OFFLINE','<p>本机演示已结束，可以关闭此窗口。</p>');$('.foot').innerHTML='';$$('button').forEach(b=>b.disabled=true)}
+   dirty=false;screen('stop','OFFLINE','<p>本机演示已结束，可以关闭此窗口。</p>');$('.foot').innerHTML='';$$('button').forEach(b=>b.disabled=true)}
    catch{note('连接已断开','请检查本机演示窗口。')}return
  }
+ if(k.startsWith('paper'))return tryPrinter(current(k.slice(5)))
  if(k.startsWith('edit'))return form(current(k.slice(4)))
  if(k.startsWith('del'))return remove(current(k.slice(3)))
  if(k.startsWith('yes')){if(await send(['delete',k.slice(3)]))note('已删除','内存账本已更新。');return}
@@ -342,8 +568,14 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(report.open||busy||page==='stop'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
- if(e.key==='Escape'){home();return}
+ if(e.key==='Escape'){
+   if(page==='form'&&e.target.matches('input,select')){e.target.blur();return}
+   if(page==='form'&&!confirm('放弃当前填写的内容？'))return
+   home();return
+ }
  if(e.target.matches('input,select,textarea'))return
+ if(e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat)tryPrinter();return}
+ if(page==='receipt'&&e.key==='2'){e.preventDefault();action('2');return}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){turn(e.key==='ArrowLeft'?-1:1);return}
  if(/^\d$/.test(e.key)){
    if(page!=='home')home()
@@ -353,6 +585,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&buffer){e.preventDefault();let k=buffer;buffer='';codes.includes(k)?action(k):note('输入无效','请输入 0 到 10 或 E。')}
  if(e.key.toUpperCase()==='E')action('E')
 })
+window.addEventListener('beforeunload',e=>{if(dirty||page==='form'){e.preventDefault();e.returnValue=true}})
 home()
 
 </script></body></html>
