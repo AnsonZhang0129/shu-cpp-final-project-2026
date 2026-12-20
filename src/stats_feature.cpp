@@ -10,10 +10,13 @@ using namespace std;
 
 namespace {
 
+// 判断一条账单是否属于指定月份。
+// month 为空串表示统计全期，否则按日期前缀 "YYYY-MM" 精确比对。
 bool monthMatches(const Bill& bill, const string& month) {
     return month.empty() || bill.date.compare(0, 7, month) == 0;
 }
 
+// 读取并校验一个 "YYYY-MM" 月份；用户回车或输入非法时返回 false。
 bool askMonth(string& month) {
     if (!readLine("请输入月份（YYYY-MM，回车返回）：", month) || month.empty()) {
         return false;
@@ -25,6 +28,7 @@ bool askMonth(string& month) {
     return true;
 }
 
+// 向总额累加一笔（单位：分），溢出则提示并返回 false。
 bool accumulate(long long& total, long long cents) {
     if (cents > numeric_limits<long long>::max() - total) {
         cout << "该时段的金额超出可统计范围。\n";
@@ -34,7 +38,7 @@ bool accumulate(long long& total, long long cents) {
     return true;
 }
 
-// 计算占比并格式化成两位小数的字符串
+// 计算占比并格式化成两位小数的字符串，例如 "50.25%"。
 string ratioText(long long part, long long whole) {
     ostringstream out;
     long double ratio = whole > 0 ? static_cast<long double>(part) * 100 / whole : 0.0L;
@@ -42,7 +46,7 @@ string ratioText(long long part, long long whole) {
     return out.str();
 }
 
-// 按固定名称顺序打印分组清单，缺的组补 0.00
+// 按固定的名称顺序打印一张分组清单；不在名单里的组补齐 0.00。
 void printGroup(const string& title, const vector<string>& names,
                 const map<string, long long>& amounts, long long total) {
     cout << title << '\n';
@@ -59,6 +63,11 @@ void printGroup(const string& title, const vector<string>& names,
 
 }  // namespace
 
+// ============================================================
+// 菜单 7：支出统计
+// 第一遍遍历累计总额、笔数、最高单笔，并同时做两类分组；
+// 第二遍遍历再把所有"并列最高"的账单完整列出来。
+// ============================================================
 void statsMenu(const Ledger& ledger) {
     cout << "\n支出统计\n1. 全部账单  2. 指定月份  0. 返回\n";
     int mode = 0;
@@ -77,6 +86,7 @@ void statsMenu(const Ledger& ledger) {
     map<string, long long> byCategory;
     map<string, long long> byPayType;
 
+    // 第一遍：累计 + 分组（金额一律先转成"分"再运算）
     for (const Node* node = ledger.head; node; node = node->next) {
         if (!monthMatches(node->bill, month)) {
             continue;
@@ -100,10 +110,12 @@ void statsMenu(const Ledger& ledger) {
         return;
     }
 
+    // 平均每笔四舍五入到分：round(x) = (2x + n) / (2n) 的整数部分
     long long average = (total * 2 + count) / (2 * count);
     cout << "平均每笔 " << moneyText(average) << " 元。\n"
          << "最高单笔 " << moneyText(highest) << " 元，对应账单：\n";
 
+    // 第二遍：并列最高的账单全部列出
     printBillHeader();
     for (const Node* node = ledger.head; node; node = node->next) {
         if (monthMatches(node->bill, month) && toCents(node->bill.amount) == highest) {
@@ -115,6 +127,11 @@ void statsMenu(const Ledger& ledger) {
     printGroup("各支付方式支出和占比", payTypes, byPayType, total);
 }
 
+// ============================================================
+// 菜单 8：月度预算
+// 关键点：80% 阈值用整数分比较（spent*5 与 budget*4），
+// 不拿四舍五入后的百分比判断，避免一分钱之差被吞掉。
+// ============================================================
 void budgetMenu(const Ledger& ledger) {
     cout << "\n月预算检查\n";
     string month;
@@ -131,6 +148,7 @@ void budgetMenu(const Ledger& ledger) {
         return;
     }
 
+    // 累加该月总支出（分）
     long long spent = 0;
     for (const Node* node = ledger.head; node; node = node->next) {
         if (monthMatches(node->bill, month) && !accumulate(spent, toCents(node->bill.amount))) {
