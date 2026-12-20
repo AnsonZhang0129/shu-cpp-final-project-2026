@@ -138,13 +138,26 @@ void budgetMenu(const Ledger& ledger) {
         }
     }
 
+    // 使用率显示两位小数；若舍入后恰好是 80%/100%，但真实值有偏差，就注明略高/略低
+    string usage = ratioText(spent, budget);
+    if (usage == "100.00%" && spent != budget) {
+        usage = spent < budget ? "略低于 100%" : "略高于 100%";
+    } else if (usage == "80.00%" && spent * 5 != budget * 4) {
+        usage = spent * 5 < budget * 4 ? "略低于 80%" : "略高于 80%";
+    }
+
     cout << month << " 预算 " << moneyText(budget) << " 元，已支出 "
-         << moneyText(spent) << " 元。\n";
+         << moneyText(spent) << " 元，使用率 " << usage << "。\n";
+
     if (spent > budget) {
         cout << "已超支 " << moneyText(spent - budget) << " 元。\n";
     } else if (spent == budget) {
         cout << "预算已用完，剩余 0.00 元。\n";
+    } else if (spent * 5 > budget * 4) {  // 使用率严格超过 80%
+        cout << "预算预警：已使用超过 80% 的预算。\n";
+        cout << "剩余 " << moneyText(budget - spent) << " 元。\n";
     } else {
+        cout << "预算正常。\n";
         cout << "剩余 " << moneyText(budget - spent) << " 元。\n";
     }
 }
