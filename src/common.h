@@ -59,6 +59,11 @@ bool validDate(const string& date);
 bool validMonth(const string& month);
 bool validBill(const Bill& bill, string& error);
 
+// 账本文件读写接口：读取失败时保留原账本内容
+bool pathExists(const string& path, bool& exists);
+bool loadLedger(const string& path, Ledger& ledger, string& error);
+bool saveLedger(const string& path, const Ledger& ledger, string& error);
+
 // 终端输入输出与菜单接口
 bool readLine(const string& prompt, string& text);
 bool readChoice(const string& prompt, int low, int high, int& value);
