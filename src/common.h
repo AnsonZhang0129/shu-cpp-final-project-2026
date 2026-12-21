@@ -73,6 +73,7 @@ void listBills(const Ledger& ledger);
 bool addMenu(Ledger& ledger);
 bool editMenu(Ledger& ledger);
 bool deleteMenu(Ledger& ledger);
+void queryMenu(const Ledger& ledger);
 void statsMenu(const Ledger& ledger);
 void budgetMenu(const Ledger& ledger);
 

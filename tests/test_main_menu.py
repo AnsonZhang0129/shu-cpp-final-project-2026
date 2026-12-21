@@ -12,6 +12,8 @@ if os.name == "nt":
 
 # 每个元素代表一行输入，空字符串代表直接回车。
 add = ["2", "11", "2026-12-18", "3", "C++ 习题册", "39.90", "1"]
+lunch = ["2", "1", "2026-12-07", "餐饮", "食堂午饭", "18.50", "校园卡"]
+dinner = ["2", "4", "2026-12-07", "餐饮", "食堂晚饭", "18.50", "校园卡"]
 
 
 class MainMenuTest(unittest.TestCase):
@@ -35,11 +37,32 @@ class MainMenuTest(unittest.TestCase):
         self.assertNotIn("已新增账单", out)
 
     def test_query(self):
-        out = self.run_menu(add + ["5", "0", "11", "5", "99", "0", "1"])
+        out = self.run_menu(add + ["5", "1", "0", "11", "5", "1", "99", "0", "1"])
         self.assertIn("编号必须是正整数", out)
         self.assertIn("39.90", out)
         self.assertIn("C++ 习题册", out)
         self.assertIn("未找到账单", out)
+
+    def test_keyword_multiple_matches(self):
+        out = self.run_menu(lunch + add + dinner + ["5", "2", "食堂", "0", "1"])
+        self.assertEqual(out.count("金额（元） |"), 1)
+        self.assertLess(out.index("食堂午饭"), out.index("食堂晚饭"))
+        self.assertNotIn("C++ 习题册", out)
+        self.assertIn("共找到 2 笔账单", out)
+
+    def test_keyword_item_only(self):
+        out = self.run_menu(add + ["5", "2", "学习", "5", "2", "++ 习", "0", "1"])
+        self.assertEqual(out.count("未找到账单"), 1)
+        self.assertEqual(out.count("C++ 习题册"), 1)
+        self.assertIn("共找到 1 笔账单", out)
+
+    def test_keyword_empty_and_cancel(self):
+        out = self.run_menu(["5", "2", "食堂"] + add +
+                            ["5", "0", "5", "2", "", "5", "2", "   ", "1", "0", "1"])
+        self.assertEqual(out.count("未找到账单"), 1)
+        self.assertIn("不能全为空白", out)
+        self.assertNotIn("共找到", out)
+        self.assertEqual(out.count("C++ 习题册"), 1)
 
     def test_edit_and_delete(self):
         out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",

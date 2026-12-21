@@ -17,7 +17,7 @@ void showMenu() {
          << " 2. 新增账单\n"
          << " 3. 修改账单\n"
          << " 4. 删除账单\n"
-         << " 5. 按编号查询\n"
+         << " 5. 查询账单\n"
          << " 6. 排序（待接入）\n"
          << " 7. 消费统计\n"
          << " 8. 月度预算（待接入）\n"
@@ -25,26 +25,6 @@ void showMenu() {
          << "10. 重新打开账本（待接入）\n"
          << " 0. 退出\n"
          << "============================\n";
-}
-
-// 只查找和显示记录，不改变账本。
-void queryById(const Ledger& ledger) {
-    string text;
-    while (readLine("查询编号（回车返回）：", text) && !text.empty()) {
-        int id;
-        if (!parseId(text, id)) {
-            cout << "编号必须是正整数。\n";
-            continue;
-        }
-        const Bill* bill = findBill(ledger, id);
-        if (bill) {
-            printBillHeader();
-            printBill(*bill);
-        } else {
-            cout << "未找到账单。\n";
-        }
-        return;
-    }
 }
 
 int runMenu() {
@@ -61,7 +41,7 @@ int runMenu() {
             case 2: addMenu(ledger); break;
             case 3: editMenu(ledger); break;
             case 4: deleteMenu(ledger); break;
-            case 5: queryById(ledger); break;
+            case 5: queryMenu(ledger); break;
             case 7: statsMenu(ledger); break;
             case 0: {
                 // 暂未接入文件保存，账本非空时防止误退出。
