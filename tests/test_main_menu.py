@@ -64,6 +64,28 @@ class MainMenuTest(unittest.TestCase):
         self.assertNotIn("共找到", out)
         self.assertEqual(out.count("C++ 习题册"), 1)
 
+    def test_category_and_keyword(self):
+        breakfast = ["2", "9", "2027-01-01", "餐饮", "早饭", "8.00", "校园卡"]
+        bills = lunch + add + dinner + breakfast
+        for category in ["餐饮", "1"]:
+            with self.subTest(category=category):
+                out = self.run_menu(bills + ["5", "3", category, "0", "1"])
+                self.assertIn("共找到 3 笔账单", out)
+                self.assertLess(out.index("食堂午饭"), out.index("食堂晚饭"))
+                self.assertLess(out.index("食堂晚饭"), out.index("早饭"))
+                self.assertNotIn("C++ 习题册", out)
+        out = self.run_menu(bills + ["5", "2", "食堂", "0", "1"])
+        self.assertIn("共找到 2 笔账单", out)
+        self.assertNotIn("早饭", out)
+
+    def test_category_retry_and_cancel(self):
+        out = self.run_menu(add + ["5", "3", "学", "6", "学习", "5", "3", "餐饮",
+                                   "5", "3", "", "1", "0", "1"])
+        self.assertEqual(out.count("请从上面的选项中选择"), 2)
+        self.assertEqual(out.count("共找到 1 笔账单"), 1)
+        self.assertEqual(out.count("未找到账单"), 1)
+        self.assertEqual(out.count("C++ 习题册"), 2)
+
     def test_edit_and_delete(self):
         out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",
                                    "1", "4", "11", "1", "1", "0"])

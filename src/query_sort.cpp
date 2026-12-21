@@ -26,20 +26,30 @@ void queryById(const Ledger& ledger) {
     }
 }
 
-// 多笔消费可能含有相同关键词，按链表原顺序显示全部匹配项。
-void queryByKeyword(const Ledger& ledger) {
-    string keyword;
-    if (!readLine("消费说明关键词（回车返回）：", keyword) || keyword.empty()) {
-        return;
-    }
-    if (!validItem(keyword)) {
-        cout << "请输入有效的关键词，不能全为空白。\n";
-        return;
+// 类别要完全相同，消费说明只要包含关键词即可。
+void queryByText(const Ledger& ledger, bool byCategory) {
+    string text;
+    if (byCategory) {
+        if (!readCategory(text)) return;
+    } else {
+        if (!readLine("消费说明关键词（回车返回）：", text) || text.empty()) {
+            return;
+        }
+        if (!validItem(text)) {
+            cout << "请输入有效的关键词，不能全为空白。\n";
+            return;
+        }
     }
 
     size_t count = 0;
     for (const Node* p = ledger.head; p != nullptr; p = p->next) {
-        if (p->bill.item.find(keyword) != string::npos) {
+        bool matches;
+        if (byCategory) {
+            matches = (p->bill.category == text);
+        } else {
+            matches = (p->bill.item.find(text) != string::npos);
+        }
+        if (matches) {
             if (count == 0) printBillHeader();
             printBill(p->bill);
             ++count;
@@ -56,9 +66,13 @@ void queryByKeyword(const Ledger& ledger) {
 
 void queryMenu(const Ledger& ledger) {
     int mode;
-    if (!readChoice("查询方式：1 编号、2 说明关键词、0 返回：", 0, 2, mode)) {
+    if (!readChoice("查询方式：1 编号、2 说明关键词、3 类别、0 返回：", 0, 3, mode)
+        || mode == 0) {
         return;
     }
-    if (mode == 1) queryById(ledger);
-    if (mode == 2) queryByKeyword(ledger);
+    if (mode == 1) {
+        queryById(ledger);
+    } else {
+        queryByText(ledger, mode == 3);
+    }
 }

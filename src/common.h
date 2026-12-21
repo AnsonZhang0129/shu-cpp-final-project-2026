@@ -67,6 +67,7 @@ bool saveLedger(const string& path, const Ledger& ledger, string& error);
 // 终端输入输出与菜单接口
 bool readLine(const string& prompt, string& text);
 bool readChoice(const string& prompt, int low, int high, int& value);
+bool readCategory(string& category);
 void printBillHeader();
 void printBill(const Bill& bill);
 void listBills(const Ledger& ledger);

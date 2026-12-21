@@ -105,7 +105,7 @@ bool readField(int field, Bill& bill) {
             }
             break;
         case 2:
-            return readOption("消费类别", categories, bill.category);
+            return readCategory(bill.category);
         case 3:
             while (readLine("消费说明：", text) && !text.empty()) {
                 if (validItem(text)) {
@@ -151,6 +151,11 @@ const Bill* chooseBill(const Ledger& ledger) {
 }
 
 }  // namespace
+
+// 录入和查询使用同一份类别清单，都接受序号和名称。
+bool readCategory(string& category) {
+    return readOption("消费类别", categories, category);
+}
 
 bool addMenu(Ledger& ledger) {
     cout << "新增账单，任一字段回车可取消。\n";
