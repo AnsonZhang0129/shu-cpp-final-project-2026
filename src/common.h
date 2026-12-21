@@ -25,16 +25,17 @@ struct Node {
     Node* next;
 };
 
-// 账本拥有全部节点。禁用浅拷贝，读取文件成功后用 swapWith 替换整本账。
+// 账本拥有全部节点。禁用浅拷贝，否则两个账本会指向同一批节点，
+// 析构时重复释放；需要替换整本账时用 swapWith 交换指针。
 struct Ledger {
-    Node* head;
-    Node* tail;
-    Ledger();
-    ~Ledger();
+    Node* head;   // 首节点，空账本时为 nullptr
+    Node* tail;   // 尾节点，追加时直接接在它后面
+    Ledger();                      // 构造空账本
+    ~Ledger();                     // 释放所有节点
     Ledger(const Ledger&) = delete;
     Ledger& operator=(const Ledger&) = delete;
-    void append(const Bill& bill);
-    void swapWith(Ledger& other);
+    void append(const Bill& bill);  // 尾部追加一条账单
+    void swapWith(Ledger& other);   // 交换两个账本的链表
 };
 
 // 账单增删改接口
