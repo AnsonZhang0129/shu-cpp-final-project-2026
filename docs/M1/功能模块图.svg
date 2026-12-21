@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="380" viewBox="0 0 1120 554" role="img" aria-labelledby="title desc">
+  <title id="title">大学生消费账单管理系统功能模块图</title>
+  <desc id="desc">主菜单分派给账单维护、查询与排序、统计与预算、文件管理四组功能。各模块共用手写单链表和字段校验。</desc>
+  <style>
+    text {font-family:"Hiragino Sans GB","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;text-anchor:middle;fill:#16334b}
+    .title {font-size:27px;font-weight:bold;fill:#fff}
+    .menu {font-size:18px;fill:#e0f3fc}
+    .branch {stroke:#547589;stroke-width:2.5;fill:none}
+    .module {fill:#fff;stroke:#b5cbd5;stroke-width:2}
+    .head {font-weight:bold;font-size:23px}
+    .line {stroke:#d4e1e7;stroke-width:2}
+    .item {font-size:19px;fill:#344f62}
+    .num {font-size:17px;fill:#006963}
+    .base {font-size:20px;font-weight:bold;fill:#075450}
+    .detail {font-size:18px;fill:#175d5c}
+  </style>
+  <rect width="1120" height="554" fill="#f7fafc"/>
+  <path class="branch" d="M560 117 V149 M153 149 H967 M153 149 V180 M424 149 V180 M696 149 V180 M967 149 V180"/>
+  <rect x="285" y="22" width="550" height="96" rx="12" fill="#163c58"/>
+  <text x="560" y="62" class="title">大学生消费账单管理系统</text>
+  <text x="560" y="94" class="menu">终端主菜单　·　读取选项、分派操作、显示结果</text>
+  <g transform="translate(153 180)">
+    <rect class="module" x="-125" width="250" height="206" rx="12"/>
+    <text class="head" y="40">账单维护</text>
+    <text class="num" y="69">菜单 1–4</text>
+    <path class="line" d="M-103 86 H103"/>
+    <text class="item" y="118">浏览和新增账单</text>
+    <text class="item" y="150">按编号修改字段</text>
+    <text class="item" y="182">确认后删除账单</text>
+  </g>
+  <g transform="translate(424 180)">
+    <rect class="module" x="-125" width="250" height="206" rx="12"/>
+    <text class="head" y="40">查询与排序</text>
+    <text class="num" y="69">菜单 5、6</text>
+    <path class="line" d="M-103 86 H103"/>
+    <text class="item" y="118">按编号或关键词查找</text>
+    <text class="item" y="150">按消费类别筛选</text>
+    <text class="item" y="182">按编号、日期或金额排序</text>
+  </g>
+  <g transform="translate(696 180)">
+    <rect class="module" x="-125" width="250" height="206" rx="12"/>
+    <text class="head" y="40">统计与预算</text>
+    <text class="num" y="69">菜单 7、8</text>
+    <path class="line" d="M-103 86 H103"/>
+    <text class="item" y="118">按月或全期统计</text>
+    <text class="item" y="150">分类占比与并列最高</text>
+    <text class="item" y="182">月度预算预警</text>
+  </g>
+  <g transform="translate(967 180)">
+    <rect class="module" x="-125" width="250" height="206" rx="12"/>
+    <text class="head" y="40">文件管理</text>
+    <text class="num" y="69">启动与菜单 9、10</text>
+    <path class="line" d="M-103 86 H103"/>
+    <text class="item" y="118">选择文件或新建</text>
+    <text class="item" y="150">加载和保存账本</text>
+    <text class="item" y="182">切换文件与退出保护</text>
+  </g>
+  <path class="branch" d="M153 387 V427 M424 387 V427 M696 387 V427 M967 387 V427"/>
+  <rect x="28" y="427" width="1064" height="103" rx="12" fill="#e2f4f1" stroke="#9bcac4" stroke-width="2"/>
+  <text class="base" x="560" y="468">共用账本与字段校验</text>
+  <text class="detail" x="560" y="503">手写单链表保存每一笔账单　·　统一校验编号、日期、类别、消费说明、金额和支付方式</text>
+</svg>
