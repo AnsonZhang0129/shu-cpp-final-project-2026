@@ -45,9 +45,11 @@ bool updateBill(Ledger& ledger, int id,
                 const Bill& replacement, string& error);
 bool removeBill(Ledger& ledger, int id);
 
-// 字段校验与菜单接口
+// 类别与支付方式清单
 extern const vector<string> categories;
 extern const vector<string> payTypes;
+
+// 字段解析与校验接口
 bool parseId(const string& text, int& value);
 bool parseMoney(const string& text, long long& cents);
 long long toCents(double amount);
@@ -57,6 +59,7 @@ bool validDate(const string& date);
 bool validMonth(const string& month);
 bool validBill(const Bill& bill, string& error);
 
+// 终端输入输出与菜单接口
 bool readLine(const string& prompt, string& text);
 bool readChoice(const string& prompt, int low, int high, int& value);
 void printBillHeader();
