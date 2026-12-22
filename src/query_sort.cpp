@@ -6,6 +6,8 @@ using namespace std;
 
 namespace {
 
+enum QueryMode { ById = 1, ByKeyword, ByCategory, ByAmount, ByMonth };
+
 // 编号唯一，找到一笔就可以返回。
 void queryById(const Ledger& ledger) {
     string text;
@@ -26,11 +28,14 @@ void queryById(const Ledger& ledger) {
     }
 }
 
-// 类别要完全相同，消费说明只要包含关键词即可。
-void queryByText(const Ledger& ledger, bool byCategory) {
+void queryByText(const Ledger& ledger, int mode) {
     string text;
-    if (byCategory) {
+    if (mode == ByCategory) {
         if (!readCategory(text)) return;
+    } else if (mode == ByMonth) {
+        if (!readLine("查询月份（YYYY-MM，回车返回）：", text) || text.empty()) {
+            return;
+        }
     } else {
         if (!readLine("消费说明关键词（回车返回）：", text) || text.empty()) {
             return;
@@ -44,8 +49,10 @@ void queryByText(const Ledger& ledger, bool byCategory) {
     size_t count = 0;
     for (const Node* p = ledger.head; p != nullptr; p = p->next) {
         bool matches;
-        if (byCategory) {
+        if (mode == ByCategory) {
             matches = (p->bill.category == text);
+        } else if (mode == ByMonth) {
+            matches = (p->bill.date.find(text) == 0);
         } else {
             matches = (p->bill.item.find(text) != string::npos);
         }
@@ -66,13 +73,16 @@ void queryByText(const Ledger& ledger, bool byCategory) {
 
 void queryMenu(const Ledger& ledger) {
     int mode;
-    if (!readChoice("查询方式：1 编号、2 说明关键词、3 类别、0 返回：", 0, 3, mode)
+    if (!readChoice("查询方式：1 编号、2 说明关键词、3 类别、4 金额区间（待接入）、5 月份、0 返回：",
+                    0, ByMonth, mode)
         || mode == 0) {
         return;
     }
-    if (mode == 1) {
+    if (mode == ById) {
         queryById(ledger);
+    } else if (mode == ByAmount) {
+        cout << "金额区间查询暂未接入。\n";
     } else {
-        queryByText(ledger, mode == 3);
+        queryByText(ledger, mode);
     }
 }
