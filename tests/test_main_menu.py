@@ -102,6 +102,25 @@ class MainMenuTest(unittest.TestCase):
         self.assertIn("未找到账单", out)
         self.assertNotIn("早饭", out)
 
+    def test_query_month_invalid(self):
+        november = ["2", "7", "2026-11-29", "学习", "打印讲义", "12.80", "校园卡"]
+        for month in ["2026-1", "2026-00", "2026-13", "0000-01", "2026/12", "2026-12-07"]:
+            with self.subTest(month=month):
+                out = self.run_menu(november + lunch + ["5", "5", month, "0", "1"])
+                self.assertIn("月份无效", out)
+                self.assertNotIn("共找到", out)
+                self.assertNotIn("未找到账单", out)
+                self.assertNotIn("打印讲义", out)
+                self.assertNotIn("食堂午饭", out)
+
+    def test_query_month_empty_and_cancel(self):
+        out = self.run_menu(["5", "5", "2027-01"] + lunch + ["5", "5", "", "1", "0", "1"])
+        self.assertEqual(out.count("未找到账单"), 1)
+        self.assertNotIn("月份无效", out)
+        self.assertNotIn("共找到", out)
+        self.assertEqual(out.count("食堂午饭"), 1)
+        self.assertIn("临时账本未保存", self.run_menu(lunch + ["5", "5"], status=1))
+
     def test_edit_and_delete(self):
         out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",
                                    "1", "4", "11", "1", "1", "0"])

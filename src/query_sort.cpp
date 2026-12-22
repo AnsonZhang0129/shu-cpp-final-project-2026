@@ -28,12 +28,18 @@ void queryById(const Ledger& ledger) {
     }
 }
 
+// 先读取查询条件，再按原顺序显示所有命中的账单。
 void queryByText(const Ledger& ledger, int mode) {
     string text;
     if (mode == ByCategory) {
         if (!readCategory(text)) return;
     } else if (mode == ByMonth) {
         if (!readLine("查询月份（YYYY-MM，回车返回）：", text) || text.empty()) {
+            return;
+        }
+        // “2026-1”同时是 11 月和 12 月的前缀，必须先校验完整年月。
+        if (!validMonth(text)) {
+            cout << "月份无效，请按 YYYY-MM 输入。\n";
             return;
         }
     } else {
@@ -52,7 +58,7 @@ void queryByText(const Ledger& ledger, int mode) {
         if (mode == ByCategory) {
             matches = (p->bill.category == text);
         } else if (mode == ByMonth) {
-            matches = (p->bill.date.find(text) == 0);
+            matches = (p->bill.date.substr(0, 7) == text);
         } else {
             matches = (p->bill.item.find(text) != string::npos);
         }
