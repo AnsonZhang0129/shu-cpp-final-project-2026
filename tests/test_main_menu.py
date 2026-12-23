@@ -86,6 +86,42 @@ class MainMenuTest(unittest.TestCase):
         self.assertEqual(out.count("未找到账单"), 1)
         self.assertEqual(out.count("C++ 习题册"), 2)
 
+    def test_query_amount_inclusive(self):
+        bills = lunch + add + dinner + breakfast
+        out = self.run_menu(bills + ["5", "4", "18.50", "18.50", "0", "1"])
+        self.assertIn("共找到 2 笔账单", out)
+        self.assertLess(out.index("食堂午饭"), out.index("食堂晚饭"))
+        self.assertNotIn("早饭", out)
+        self.assertNotIn("C++ 习题册", out)
+
+        out = self.run_menu(bills + ["5", "4", "8", "18.5", "0", "1"])
+        self.assertIn("共找到 3 笔账单", out)
+        self.assertIn("早饭", out)
+        self.assertNotIn("C++ 习题册", out)
+
+    def test_query_amount_invalid(self):
+        out = self.run_menu(lunch + ["5", "4", "20.00", "18.50", "0", "1"])
+        self.assertIn("最低金额不能大于最高金额", out)
+        self.assertNotIn("食堂午饭", out)
+        for bounds in [["-1"], ["0", "18.501"], ["100000000"], ["0", "abc"]]:
+            with self.subTest(bounds=bounds):
+                out = self.run_menu(lunch + ["5", "4"] + bounds + ["0", "1"])
+                self.assertIn("金额格式有误", out)
+                self.assertNotIn("共找到", out)
+
+    def test_query_amount_no_match_and_cancel(self):
+        out = self.run_menu(lunch + ["5", "4", "0", "18.49", "0", "1"])
+        self.assertIn("未找到账单", out)
+        self.assertNotIn("食堂午饭", out)
+        for bounds in [[""], ["8", ""]]:
+            with self.subTest(bounds=bounds):
+                out = self.run_menu(lunch + ["5", "4"] + bounds + ["1", "0", "1"])
+                self.assertNotIn("金额格式有误", out)
+                self.assertNotIn("共找到", out)
+                self.assertNotIn("未找到账单", out)
+                self.assertEqual(out.count("食堂午饭"), 1)
+        self.assertIn("临时账本未保存", self.run_menu(lunch + ["5", "4", "8"], status=1))
+
     def test_query_month(self):
         bills = lunch + breakfast + dinner
         out = self.run_menu(bills + ["5", "5", "2026-12", "0", "1"])

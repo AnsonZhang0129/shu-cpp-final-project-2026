@@ -28,11 +28,32 @@ void queryById(const Ledger& ledger) {
     }
 }
 
+// 查询下限可以是 0，金额格式和精度沿用记账时的解析规则。
+bool readAmountBound(const string& prompt, long long& cents) {
+    string input;
+    if (!readLine(prompt, input) || input.empty()) return false;
+    if (!parseMoney(input, cents)) {
+        cout << "金额格式有误，请输入 0 至 99999999.99 元，最多两位小数。\n";
+        return false;
+    }
+    return true;
+}
+
 // 先读取查询条件，再按原顺序显示所有命中的账单。
-void queryByText(const Ledger& ledger, int mode) {
+void queryByCondition(const Ledger& ledger, int mode) {
     string text;
+    long long lower = 0, upper = 0;
     if (mode == ByCategory) {
         if (!readCategory(text)) return;
+    } else if (mode == ByAmount) {
+        if (!readAmountBound("最低金额（元，含，回车返回）：", lower) ||
+            !readAmountBound("最高金额（元，含，回车返回）：", upper)) {
+            return;
+        }
+        if (lower > upper) {
+            cout << "最低金额不能大于最高金额。\n";
+            return;
+        }
     } else if (mode == ByMonth) {
         if (!readLine("查询月份（YYYY-MM，回车返回）：", text) || text.empty()) {
             return;
@@ -57,6 +78,10 @@ void queryByText(const Ledger& ledger, int mode) {
         bool matches;
         if (mode == ByCategory) {
             matches = (p->bill.category == text);
+        } else if (mode == ByAmount) {
+            // 两个端点和账单都用整数分比较，允许上下限相等。
+            const long long cents = toCents(p->bill.amount);
+            matches = (lower <= cents && cents <= upper);
         } else if (mode == ByMonth) {
             matches = (p->bill.date.substr(0, 7) == text);
         } else {
@@ -79,16 +104,14 @@ void queryByText(const Ledger& ledger, int mode) {
 
 void queryMenu(const Ledger& ledger) {
     int mode;
-    if (!readChoice("查询方式：1 编号、2 说明关键词、3 类别、4 金额区间（待接入）、5 月份、0 返回：",
+    if (!readChoice("查询方式：1 编号、2 说明关键词、3 类别、4 金额区间、5 月份、0 返回：",
                     0, ByMonth, mode)
         || mode == 0) {
         return;
     }
     if (mode == ById) {
         queryById(ledger);
-    } else if (mode == ByAmount) {
-        cout << "金额区间查询暂未接入。\n";
     } else {
-        queryByText(ledger, mode);
+        queryByCondition(ledger, mode);
     }
 }
