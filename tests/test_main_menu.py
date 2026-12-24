@@ -17,6 +17,15 @@ dinner = ["2", "4", "2026-12-07", "餐饮", "食堂晚饭", "18.50", "校园卡"
 breakfast = ["2", "9", "2027-01-01", "餐饮", "早饭", "8.00", "校园卡"]
 
 
+def bill_ids(output):
+    ids = []
+    for line in output.splitlines():
+        number, separator, _ = line.partition("|")
+        if separator and number.strip().isdigit():
+            ids.append(int(number))
+    return ids
+
+
 class MainMenuTest(unittest.TestCase):
     def run_menu(self, lines, status=0):
         result = subprocess.run(
@@ -156,6 +165,30 @@ class MainMenuTest(unittest.TestCase):
         self.assertNotIn("共找到", out)
         self.assertEqual(out.count("食堂午饭"), 1)
         self.assertIn("临时账本未保存", self.run_menu(lunch + ["5", "5"], status=1))
+
+    def test_sort_amount_sample(self):
+        sample = Path(__file__).resolve().parents[1] / "data" / "data.txt"
+        bills = []
+        for row in sample.read_text(encoding="utf-8").splitlines():
+            bills.extend(["2"] + row.split("\t"))
+        out = self.run_menu(bills + ["6", "1", "0", "1"])
+        expected = [8, 2, 6, 9, 7, 1, 4, 5, 3, 10]
+        self.assertEqual(bill_ids(out), expected + expected)
+
+    def test_sort_amount_stable_and_append(self):
+        # 先录入 4 号再录入同价的 1 号，让原尾节点 9 号排到最前。
+        bills = add + dinner + lunch + breakfast
+        subway = ["2", "2", "2026-12-01", "交通", "地铁通勤", "4.00", "微信"]
+        out = self.run_menu(bills + ["6", "6"] + subway + ["1", "0", "1"])
+        expected = [9, 4, 1, 11]
+        self.assertEqual(bill_ids(out), expected + expected + expected + [2])
+        self.assertEqual(out.count("顺序未变"), 1)
+
+    def test_sort_amount_empty_and_single(self):
+        out = self.run_menu(["6"] + lunch + ["6", "0", "1"])
+        self.assertIn("账本为空", out)
+        self.assertIn("顺序未变", out)
+        self.assertEqual(bill_ids(out), [1])
 
     def test_edit_and_delete(self):
         out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",

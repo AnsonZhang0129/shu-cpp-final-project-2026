@@ -38,12 +38,13 @@ struct Ledger {
     void swapWith(Ledger& other);   // 交换两个账本的链表
 };
 
-// 账单增删改接口
+// 账单增删改与排序接口
 const Bill* findBill(const Ledger& ledger, int id);
 bool addBill(Ledger& ledger, const Bill& bill, string& error);
 bool updateBill(Ledger& ledger, int id,
                 const Bill& replacement, string& error);
 bool removeBill(Ledger& ledger, int id);
+bool sortByAmount(Ledger& ledger);  // 按金额升序，顺序改变时返回 true
 
 // 类别与支付方式清单
 extern const vector<string> categories;

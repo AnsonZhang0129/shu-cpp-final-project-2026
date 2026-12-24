@@ -115,3 +115,34 @@ void queryMenu(const Ledger& ledger) {
         queryByCondition(ledger, mode);
     }
 }
+
+bool sortByAmount(Ledger& ledger) {
+    if (!ledger.head) return false;
+
+    // 从首节点到 sortedTail 已经有序，逐次处理它后面的一笔。
+    Node dummy = {};
+    dummy.next = ledger.head;
+    Node* sortedTail = ledger.head;
+    bool changed = false;
+    while (sortedTail->next) {
+        Node* current = sortedTail->next;
+        const long long cents = toCents(current->bill.amount);
+        if (toCents(sortedTail->bill.amount) <= cents) {
+            sortedTail = current;
+            continue;
+        }
+
+        // 摘下当前节点，跳过前面所有同价账单，再插到第一笔更贵的账单前。
+        sortedTail->next = current->next;
+        Node* previous = &dummy;
+        while (previous->next && toCents(previous->next->bill.amount) <= cents) {
+            previous = previous->next;
+        }
+        current->next = previous->next;
+        previous->next = current;
+        changed = true;
+    }
+    ledger.head = dummy.next;
+    ledger.tail = sortedTail;
+    return changed;
+}
