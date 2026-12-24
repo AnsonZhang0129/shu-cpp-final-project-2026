@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V1.4</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V1.5</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:light}body{margin:0;color:#221f1d;--metal:#cdc3b7;--edge:#786f64;--text:#231f1e;--face:#403d39;--ink:#fff9ef;--signal:#ff6500;--accent:#ff9030;--u:min(1vw,1.72dvh);font-family:Consolas,'Microsoft YaHei',monospace;font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at 27% 5%,#f2ede6 0%,#c8beb3 75%,#b3a89c);min-height:100dvh}
 body[data-theme="2"]{--metal:#373737;--edge:#121211;--text:#f3e9d8;--face:#e6d9c6;--ink:#241e1b}
@@ -349,6 +349,51 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
  .inspect{font-size:clamp(11px,3.75cqw,15px)}
  .traceTools button,.opline button{padding:.36em .5em}
 }
+/* V1.5 实时预算预览、精密余量标尺、表盘虚标与预记印戳 */
+#previewMark{transform-origin:110px 105px;transition:transform .22s cubic-bezier(.22,.78,.32,1)}
+#previewMark.over path{fill:#ff5835}#previewMark.over line{stroke:#ff5835}
+.oled .row{grid-template-columns:2.6em 4.1em 2.4em 1fr 5.3em}
+@container (max-width:810px){.oled .row{grid-template-columns:2.3em 3.7em 2.2em 1fr 4.7em}}
+.preDot{display:inline-block;margin-left:.18em;padding:0 .18em;font-size:.72em;line-height:1.15;vertical-align:top;border:1px solid var(--accent);border-radius:2px;color:var(--accent)}
+.preTag,.warnTag{display:inline-flex;align-items:center;padding:0 .34em;border:1px solid var(--accent);border-radius:2px;font-size:.82em;line-height:1.35;color:var(--accent);letter-spacing:.03em;white-space:nowrap}
+.warnTag{border-color:#ffb347;color:#ffd082;background:#ffb3471a}
+#entry .fields{gap:.42em}#entry .field{margin:.16em 0;grid-template-columns:2.6em 1fr;gap:.28em}
+#entry .field input,#entry .field select{height:1.72em;font-size:max(12px,.95em)}
+#entry .entryMain{grid-template-columns:1.25fr 1fr}#entry .entryMoney{grid-template-columns:1.28fr 1fr}
+#entry .command{margin:.24em 0 .06em}#entry .error{min-height:0;margin:.12em 0 0;line-height:1.25}
+.preview{margin:.26em 0 .12em;padding:.34em .5em .36em;border:1px solid #ffffff29;border-left:2px solid var(--accent);border-radius:2px;background:#ffffff07;display:grid;gap:.2em;font-size:max(12px,.87em);line-height:1.3}
+.preview.idle{border-left-color:#7c7d76;background:#ffffff05}
+.preview.save{border-left-color:#9be6ce}
+.preview.warn{border-left-color:#ffb347;background:#ffb34712}
+.preview.over{border-left-color:#ff5835;border-color:#ff583566;background:#ff583518}
+.pvRow{display:flex;align-items:baseline;justify-content:space-between;gap:.45em;flex-wrap:wrap}
+.pvMain{color:#f9f8ef;font-weight:600;letter-spacing:-.015em}
+.pvArrow{color:#9a9b93;font-weight:400;margin:0 .2em}
+.pvDelta{color:var(--accent);font-weight:600;white-space:nowrap}
+.preview.save .pvDelta{color:#9be6ce}
+.preview.over .pvMain,.preview.over .pvDelta{color:#ff8466}
+.pvSub{color:#c9c8bf;font-size:.92em}
+.pvMeta{display:flex;align-items:center;gap:.32em;color:#b8b7ae;font-size:.9em;white-space:nowrap}
+.pvScale{position:relative;display:flex;height:7px;border:1px solid #8a8b82;background:#121311;margin-top:.06em;overflow:visible}
+.pvScale .pvBase{background:#ebeae0;height:100%}
+.pvScale .pvAdd{background:var(--accent);height:100%}
+.pvScale .pvSave{background:#9be6ce;height:100%}
+.pvScale .pvMark80{position:absolute;left:80%;top:-2px;bottom:-2px;width:1px;background:#ffb347cc;pointer-events:none}
+.pvScale.over{border-color:#ff5835}.pvScale.over .pvAdd{background:#ff5835}
+.pvTicks{display:flex;justify-content:space-between;align-items:center;font-size:.82em;line-height:1.15;color:#9d9c93;letter-spacing:.01em}
+.pvTicks b{font-weight:600;color:#d8d7ce}.preview.over .pvTicks b{color:#ff8466}
+.paperStamp{display:flex;justify-content:space-between;align-items:center;gap:.4em;border:.28cqw solid #9a3717;color:#8f2f11;padding:.55cqw 1.6cqw;margin:1.5cqw 0;font-size:max(11px,3.25cqw);letter-spacing:.05em;font-weight:600}
+.repPre{display:inline-block;margin-left:.35em;padding:0 .28em;border:1px solid #9a3717;color:#9a3717;font-size:.82em;line-height:1.2;border-radius:2px}
+#browseBar{display:flex;gap:.35em;margin:.25em 0 .45em;align-items:center}
+#browseBar input{flex:1;min-width:0}
+#browseBar button{flex:none;padding:.3em .52em;white-space:nowrap}
+@media(max-width:660px){
+ #entry .entryMain,#entry .entryMoney{grid-template-columns:1.15fr 1fr}
+ #entry .field{grid-template-columns:2.4em 1fr;gap:.2em}
+ .preview{padding:.3em .42em;font-size:11.5px}
+ .pvRow{gap:.25em}
+}
+@media print{.repPre{border-color:#222;color:#222}}
 </style>
 <body data-theme="1">
 <main class="stage">
@@ -357,6 +402,7 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
 <button class="brand" title="切换配色">MARGIN MF-01 // LEDGER INSTRUMENT</button>
 <div class="slot"><button class="stub" aria-label="试打凭条" title="试打凭条 · P"></button><i class="light"></i><div class="mouth"></div></div><i class="sep"></i><i class="sep right"></i><i class="rule"></i>
 <div class="dial"><svg viewBox="0 0 220 195"><g id="ticks"></g>
+<g id="previewMark" hidden><path d="M110 18L104.5 7L115.5 7Z" fill="var(--accent)"/><line x1="110" y1="18" x2="110" y2="95" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="3.2 3.2" opacity=".9"/></g>
 <g fill="#f9f5e9" font-size="13" text-anchor="middle"><text x="62" y="135">0%</text><text x="158" y="135">100%</text><text x="110" y="153" id="pr">—</text><text x="110" y="171" font-size="11.5" letter-spacing="1">POWER RESERVE</text><text x="57" y="151" fill="#ff6d48" font-size="10">OVER</text></g>
 <g class="fixedShadow"><g class="hand"><path d="M106 109L109 22L112 22L114 109Z" fill="#ede7db"/><circle cx="110" cy="105" r="10" fill="#b7aaa0" stroke="#fff"/></g></g></svg></div>
 <button class="wing prev" aria-label="上月"></button><button class="wheel" title="拖转或滚动切月 · 支持左右方向键"><span class="rim"></span><span class="cap"></span><i class="needle"></i></button><button class="wing next" aria-label="下月"></button><span class="wheelYear"></span>
@@ -368,7 +414,7 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
 </main>
 <dialog id="report"><div class="tools"><button id="back">← 返回设备</button><button id="download">导出只读月报（不可导回）</button><button id="print">打印 / PDF</button></div><article></article></dialog>
 <script>
-const live=false, initial={"rev":0,"date":"2026-12-18","categories":["餐饮","交通","学习","娱乐","其他"],"payments":["微信","支付宝","校园卡","现金","其他"],"months":{"2026-11":{"days":30,"done":30,"progress":10000,"used":0,"actual":0,"status":"未设置","remaining":"-14.80","total":"14.80","limit":"0.00","past":"14.80","future":"0.00","daily":null,"cats":[["餐饮","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","2.00","13.51%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,200]],["学习","12.80","86.49%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1280,0]],["娱乐","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":7,"date":"2026-11-29","cat":"学习","item":"打印讲义","pay":"支付宝","amount":"12.80"},{"id":8,"date":"2026-11-30","cat":"交通","item":"公交车票","pay":"现金","amount":"2.00"}]},"2026-12":{"days":31,"done":17,"progress":5484,"used":1323,"actual":991,"status":"正常","remaining":"1041.20","total":"158.80","limit":"1200.00","past":"118.90","future":"39.90","daily":"74.37","cats":[["餐饮","37.00","23.30%",[0,0,0,0,0,0,3700,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","4.00","2.52%",[400,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["学习","79.80","50.25%",[0,3990,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3990,0,0,0,0,0,0,0,0,0,0,0,0]],["娱乐","32.00","20.15%",[0,0,0,0,0,0,0,0,0,0,0,3200,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","6.00","3.78%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,600,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":1,"date":"2026-12-07","cat":"餐饮","item":"食堂午饭","pay":"校园卡","amount":"18.50"},{"id":2,"date":"2026-12-01","cat":"交通","item":"地铁通勤","pay":"微信","amount":"4.00"},{"id":3,"date":"2026-12-02","cat":"学习","item":"C++ 习题册","pay":"支付宝","amount":"39.90"},{"id":4,"date":"2026-12-07","cat":"餐饮","item":"食堂晚饭","pay":"校园卡","amount":"18.50"},{"id":5,"date":"2026-12-12","cat":"娱乐","item":"校园电影","pay":"微信","amount":"32.00"},{"id":6,"date":"2026-12-15","cat":"其他","item":"洗衣费","pay":"支付宝","amount":"6.00"},{"id":10,"date":"2026-12-19","cat":"学习","item":"数据结构书","pay":"微信","amount":"39.90"}]},"2027-01":{"days":31,"done":0,"progress":0,"used":0,"actual":0,"status":"未设置","remaining":"-8.00","total":"8.00","limit":"0.00","past":"0.00","future":"8.00","daily":null,"cats":[["餐饮","8.00","100.00%",[800,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["学习","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["娱乐","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":9,"date":"2027-01-01","cat":"餐饮","item":"早饭","pay":"校园卡","amount":"8.00"}]}},"count":10,"chain":{"head":1,"tail":10,"nodes":[{"id":1,"next":2},{"id":2,"next":3},{"id":3,"next":4},{"id":4,"next":5},{"id":5,"next":6},{"id":6,"next":7},{"id":7,"next":8},{"id":8,"next":9},{"id":9,"next":10},{"id":10,"next":null}]}};
+const live=false, initial={"rev":0,"date":"2026-12-18","categories":["餐饮","交通","学习","娱乐","其他"],"payments":["微信","支付宝","校园卡","现金","其他"],"months":{"2026-11":{"days":30,"done":30,"progress":10000,"used":0,"actual":0,"status":"未设置","remaining":"-14.80","total":"14.80","limit":"0.00","past":"14.80","future":"0.00","daily":null,"cats":[["餐饮","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","2.00","13.51%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,200]],["学习","12.80","86.49%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1280,0]],["娱乐","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":7,"date":"2026-11-29","cat":"学习","item":"打印讲义","pay":"校园卡","amount":"12.80"},{"id":8,"date":"2026-11-30","cat":"交通","item":"公交车票","pay":"现金","amount":"2.00"}]},"2026-12":{"days":31,"done":17,"progress":5484,"used":1323,"actual":991,"status":"正常","remaining":"1041.20","total":"158.80","limit":"1200.00","past":"118.90","future":"39.90","daily":"74.37","cats":[["餐饮","37.00","23.30%",[0,0,0,0,0,0,3700,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","4.00","2.52%",[400,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["学习","79.80","50.25%",[0,3990,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3990,0,0,0,0,0,0,0,0,0,0,0,0]],["娱乐","32.00","20.15%",[0,0,0,0,0,0,0,0,0,0,0,3200,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","6.00","3.78%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,600,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":1,"date":"2026-12-07","cat":"餐饮","item":"食堂午饭","pay":"校园卡","amount":"18.50"},{"id":2,"date":"2026-12-01","cat":"交通","item":"地铁通勤","pay":"微信","amount":"4.00"},{"id":3,"date":"2026-12-02","cat":"学习","item":"C++ 习题册","pay":"支付宝","amount":"39.90"},{"id":4,"date":"2026-12-07","cat":"餐饮","item":"食堂晚饭","pay":"校园卡","amount":"18.50"},{"id":5,"date":"2026-12-12","cat":"娱乐","item":"校园电影","pay":"微信","amount":"32.00"},{"id":6,"date":"2026-12-15","cat":"其他","item":"洗衣费","pay":"支付宝","amount":"6.00"},{"id":10,"date":"2026-12-19","cat":"学习","item":"数据结构书","pay":"微信","amount":"39.90"}]},"2027-01":{"days":31,"done":0,"progress":0,"used":0,"actual":0,"status":"未设置","remaining":"-8.00","total":"8.00","limit":"0.00","past":"0.00","future":"8.00","daily":null,"cats":[["餐饮","8.00","100.00%",[800,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["交通","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["学习","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["娱乐","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],["其他","0.00","0.00%",[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],"rows":[{"id":9,"date":"2027-01-01","cat":"餐饮","item":"早饭","pay":"校园卡","amount":"8.00"}]}},"count":10,"chain":{"head":1,"tail":10,"nodes":[{"id":1,"next":2},{"id":2,"next":3},{"id":3,"next":4},{"id":4,"next":5},{"id":5,"next":6},{"id":6,"next":7},{"id":7,"next":8},{"id":8,"next":9},{"id":9,"next":10},{"id":10,"next":null}]}};
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const el=$('#display'), stage=$('.stage'), side=$('.side'),report=$('#report')
@@ -409,6 +455,75 @@ function gauge(limit,used,over){
  $('.hand').style.transform=`rotate(${over?-134:-120+Math.max(0,10000-used)*.024}deg)`
  $('.hand').style.opacity=limit?'1':'.16'
  $('#pr').textContent=!limit?'—':over?'OVER':percent(10000-used)
+}
+function setPreviewMark(used,over){
+ const mark=$('#previewMark')
+ if(!mark)return
+ if(used===null||used===undefined){mark.setAttribute('hidden','');mark.classList.remove('over');return}
+ mark.removeAttribute('hidden')
+ mark.classList.toggle('over',!!over)
+ mark.style.transform=`rotate(${over?-134:-120+Math.max(0,10000-used)*.024}deg)`
+}
+function parseCents(raw){
+ if(typeof raw!=='string'||!/^\d+(?:\.\d{1,2})?$/.test(raw))return null
+ const [w,f='']=raw.split('.')
+ const whole=Number(w)
+ if(!Number.isSafeInteger(whole)||whole>99999999)return null
+ const frac=f.length===1?Number(f)*10:f.length===2?Number(f):0
+ const cents=whole*100+frac
+ return cents>0?cents:null
+}
+function strToCents(s){
+ if(!s)return 0
+ const neg=String(s).startsWith('-')
+ const [w,f='00']=(neg?String(s).slice(1):String(s)).split('.')
+ const c=Number(w)*100+Number(f.padEnd(2,'0').slice(0,2))
+ return neg?-c:c
+}
+function daysInMonth(y,m){
+ const leap=y%400===0||(y%4===0&&y%100!==0)
+ return [31,28+(leap?1:0),31,30,31,30,31,31,30,31,30,31][m-1]
+}
+function validDateStr(d){
+ if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false
+ const y=+d.slice(0,4),m=+d.slice(5,7),day=+d.slice(8,10)
+ return y>=1&&m>=1&&m<=12&&day>=1&&day<=daysInMonth(y,m)
+}
+function calcPreview(dateStr,amountStr,editBill){
+ if(!validDateStr(dateStr))return {kind:'badDate'}
+ const ym=dateStr.slice(0,7),baseYm=db.date.slice(0,7)
+ const y=+ym.slice(0,4),mo=+ym.slice(5,7)
+ const snap=db.months[ym]
+ const daysCount=snap?snap.days:daysInMonth(y,mo)
+ const doneCount=ym<baseYm?daysCount:ym===baseYm?Number(db.date.slice(8))-1:0
+ const remDays=daysCount-doneCount
+ const limit=snap?strToCents(snap.limit):0
+ const oldTotal=snap?strToCents(snap.total):0
+ const oldRem=limit-oldTotal
+ const oldDaily=(limit>0&&remDays>0&&oldRem>=0)?Math.floor(oldRem/remDays):null
+ const isFuture=dateStr>db.date
+ const isEmptyMonth=!snap||snap.rows.length===0
+ const isCrossMonth=!!editBill&&ym!==editBill.date.slice(0,7)
+ const raw=typeof amountStr==='string'?amountStr:''
+ if(raw===''){
+   return {kind:'idle',ym,baseYm,daysCount,remDays,limit,oldTotal,oldRem,oldDaily,isFuture,isEmptyMonth,isCrossMonth}
+ }
+ const cents=parseCents(raw)
+ if(cents===null)return {kind:'invalid',ym,isFuture,isCrossMonth}
+ const sameMonth=!!editBill&&!isCrossMonth
+ const origCents=editBill?strToCents(editBill.amount):0
+ const newTotal=sameMonth?oldTotal-origCents+cents:oldTotal+cents
+ const newRem=limit-newTotal
+ const newDaily=(limit>0&&remDays>0&&newRem>=0)?Math.floor(newRem/remDays):null
+ const deltaDaily=(oldDaily!==null&&newDaily!==null)?newDaily-oldDaily:null
+ const unchanged=sameMonth&&cents===origCents
+ const ratioPct=v=>limit?Math.floor((v*10000+Math.floor(limit/2))/limit):0
+ return {
+   kind:'ok',ym,baseYm,daysCount,remDays,limit,oldTotal,newTotal,oldRem,newRem,
+   oldDaily,newDaily,deltaDaily,cents,origCents,sameMonth,isCrossMonth,unchanged,
+   isFuture,isEmptyMonth,oldUsed:ratioPct(oldTotal),newUsed:ratioPct(newTotal),
+   warn80:limit>0&&newRem>0&&newTotal*5>limit*4
+ }
 }
 // 机械音只用短促的滤波噪声。默认开启，首次操作时再初始化音频。
 let audio=null,noise=null,soundOn=true,motor=null
@@ -848,12 +963,13 @@ function printTicket(job){
  const {b,m,summary,impact,title}=job
  const stamp=esc(String(b.id).padStart(4,'0'))
  const budget=+m.limit?`<div class="pair"><span>${m.status==='已超支'?'已超支':'剩余预算'}</span><b>¥${money(m.remaining.replace('-',''))}</b></div>`:''
+ const futureStamp=b.date>db.date?'<div class="paperStamp"><span>预记 · 未来日期</span><span>计入当月预算</span></div>':''
  const node=document.createElement('section')
  slip=node;node.className='ticket'
  node.innerHTML=`<div class="paper">
  <h3>MARGIN&nbsp;&nbsp; / &nbsp;&nbsp;MF–01</h3><div class="meta">${title}　·　${b.date}</div><hr>
  <div class="pair"><b class="memo">${esc(b.item)}</b><span>№ ${stamp}</span></div>
- <div class="pair"><span>${b.cat}</span><span>${b.pay}</span></div>
+ <div class="pair"><span>${b.cat}</span><span>${b.pay}</span></div>${futureStamp}
  <strong>CNY ${b.amount}</strong><hr>
  <div class="noteLine">${summary}</div>${budget}${impact}
  <div class="endmark">MF01　/　${b.date.replaceAll('-','')}　/　${stamp}</div>
@@ -943,7 +1059,7 @@ function footer(){
  (page==='home'?btn('E',buffer?'指令 &gt; '+buffer+'_':'[ E ]  月报  ↗',''):btn('home','↵ 返回',''))
 }
 function screen(name,title,html){
- pauseDays();pauseTrace()
+ pauseDays();pauseTrace();setPreviewMark(null)
  if(name!=='chain')trace=null
  page=name;buffer='';sync()
  $('.head').innerHTML=`<span>${esc(title)}</span><span>${db.date} · 演示</span>`
@@ -956,7 +1072,7 @@ function tracks(m){
  return bar('时间进度',m.progress)+(+m.limit?bar('预算消耗',m.used,m.actual):'<div class="sub">本月未设预算</div>')
 }
 function list(data){
- return data.map(b=>`<button class="row" data-id="${b.id}"><span>#${b.id}</span><span class="${b.date>db.date?'lit':''}">${b.date.slice(5)}</span><span>${b.cat}</span><span title="${esc(b.item)}">${esc(b.item)}</span><span>¥${b.amount}</span></button>`).join('')||'<div class="note">未找到账单</div>'
+ return data.map(b=>`<button class="row" data-id="${b.id}"><span>#${b.id}</span><span class="${b.date>db.date?'lit':''}" title="${b.date>db.date?'未来日期 · 预记':b.date}">${b.date.slice(5)}${b.date>db.date?'<sup class="preDot">预</sup>':''}</span><span>${b.cat}</span><span title="${esc(b.item)}">${esc(b.item)}</span><span>¥${b.amount}</span></button>`).join('')||'<div class="note">未找到账单</div>'
 }
 function hideSlip(){
  const below=!side.hidden&&side.getBoundingClientRect().top>$('.device').getBoundingClientRect().bottom
@@ -979,7 +1095,7 @@ function note(title,body,extra=btn('home','返回','action')){
 }
 function detail(b){
  el.dataset.bill=b.id
- screen('detail',`#${b.id}  /  ${b.date}`,`<div class="note">${esc(b.item)}<br>${b.cat} · ${b.pay}${b.date>db.date?' · 未来日期记录':''}</div>
+ screen('detail',`#${b.id}  /  ${b.date}`,`<div class="note">${esc(b.item)}<br>${b.cat} · ${b.pay}${b.date>db.date?' <span class="preTag">预记</span> 未来日期记录':''}</div>
  <b class="readout">¥${money(b.amount)}</b><div class="command">${btn('1','返回列表')}${btn('paper'+b.id,'打印凭条','action')}${live?btn('edit'+b.id,'修改')+btn('del'+b.id,'删除'):''}</div>`)
 }
 function browse(act){
@@ -987,8 +1103,9 @@ function browse(act){
  if(act==='6')order=(order+1)%3
  if(order===1)a.sort((x,y)=>y.date.localeCompare(x.date))
  if(order===2)a.sort((x,y)=>Number(y.amount)-Number(x.amount))
+ const chainSort=live&&(act==='6'||act==='1')?btn('sortChain','重排链表 ↑'):''
  screen('list',({'3':'选择要修改的记录','4':'选择要删除的记录','5':'查询本月账单'})[act]||`${month} / 明细`,`
- <div class="command"><input id="search" placeholder="编号、说明、类别或支付方式" aria-label="筛选本月记录">${btn('6',['录入↓','日期↓','金额↓'][order])}</div>
+ <div id="browseBar"><input id="search" placeholder="编号、说明、类别或支付方式" aria-label="筛选本月记录">${btn('6',['录入↓','日期↓','金额↓'][order])}${chainSort}</div>
  <div id="rows" data-act="${act}">${list(a)}</div>`)
  $('#search').oninput=e=>{
  const q=e.target.value.trim().toLowerCase()
@@ -1007,34 +1124,131 @@ function remove(b){
  note('删除确认',`确定删除 #${b.id} ${esc(b.item)} ¥${b.amount}？<div class="error"></div>`,btn('1','取消')+btn('yes'+b.id,'确认删除','action'))
 }
 function options(a,value){return a.map(x=>`<option ${x===value?'selected':''}>${x}</option>`).join('')}
+function renderPreview(pv){
+ const box=$('#preview')
+ if(!box)return
+ const preBadge=pv.isFuture?'<span class="preTag">预记</span>':''
+ const monthTag=pv.ym&&(pv.isCrossMonth||pv.ym!==month)?`<span>目标 ${pv.ym}</span>`:''
+ const dayTag=pv.remDays>0?(pv.ym===pv.baseYm?`含今天 ${pv.remDays} 天`:`整月 ${pv.remDays} 天`):''
+ const scaleBar=(baseCents,newCents,limit,over,oldUsed,newUsed)=>{
+   if(!limit)return ''
+   const pctOf=c=>Math.min(100,Math.max(0,c*100/limit))
+   const lower=Math.min(baseCents,newCents),higher=Math.max(baseCents,newCents)
+   const bW=pctOf(lower),dW=Math.max(0,pctOf(higher)-bW)
+   const segClass=newCents<baseCents?'pvSave':'pvAdd'
+   const newPctText=over&&newUsed===10000?'>100%':!over&&newCents<limit&&newUsed===10000?'<100%':
+     newCents*5>limit*4&&newUsed===8000?'>80%':percent(newUsed)
+   const ticks=oldUsed===undefined?'':
+     `<div class="pvTicks"><span>消耗 ${percent(oldUsed)} → ${newPctText}</span><span>80% 线</span><b>${over?'OVER':'余量 '+percent(Math.max(0,10000-newUsed))}</b></div>`
+   return `<div class="pvScale${over?' over':''}" aria-hidden="true"><i class="pvBase" style="width:${bW.toFixed(2)}%"></i><i class="${segClass}" style="width:${dW.toFixed(2)}%"></i><em class="pvMark80"></em></div>${ticks}`
+ }
+ let cls='preview idle',html=''
+ if(pv.kind==='badDate'){
+   setPreviewMark(null)
+   html='<div class="pvRow"><span class="pvSub">请先输入完整有效日期（YYYY-MM-DD）</span></div>'
+ }else if(pv.kind==='invalid'){
+   setPreviewMark(null)
+   html=`<div class="pvRow"><span class="pvSub">请输入有效正金额（0.01–99,999,999.99，最多两位小数）</span><span class="pvMeta">${monthTag}${preBadge}</span></div>`
+ }else if(pv.kind==='idle'){
+   setPreviewMark(null)
+   if(!pv.limit){
+     html=`<div class="pvRow"><span class="pvMain">${pv.ym} 未设预算${pv.isEmptyMonth?' · 尚无记录':''}</span><span class="pvMeta">${preBadge}</span></div>`+
+       `<div class="pvRow"><span class="pvSub">当前已记 ¥${yuan(pv.oldTotal)} · 输入金额即时试算</span></div>`
+   }else if(pv.remDays===0){
+     html=`<div class="pvRow"><span class="pvMain">${pv.ym} 历史月份已结束</span><span class="pvMeta">${preBadge}</span></div>`+
+       `<div class="pvRow"><span class="pvSub">${pv.oldRem<0?'当前超支 ¥'+yuan(-pv.oldRem):'当前月余 ¥'+yuan(pv.oldRem)} · 合计 ¥${yuan(pv.oldTotal)}</span></div>`+
+       scaleBar(pv.oldTotal,pv.oldTotal,pv.limit,pv.oldRem<0)
+   }else{
+     const statusText=pv.oldRem<0?`当前已超支 ¥${yuan(-pv.oldRem)}`:pv.oldRem===0?'当前预算已用完':`当前日均 ¥${yuan(pv.oldDaily)} / 天`
+     html=`<div class="pvRow"><span class="pvMain">${statusText}</span><span class="pvMeta">${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
+       `<div class="pvRow"><span class="pvSub">${pv.oldRem>=0?'当前月余 ¥'+yuan(pv.oldRem):'预算 ¥'+yuan(pv.limit)} · 输入金额即时试算</span></div>`+
+       scaleBar(pv.oldTotal,pv.oldTotal,pv.limit,pv.oldRem<0)
+   }
+ }else{
+   const sameDialMonth=pv.ym===month&&pv.limit>0
+   if(pv.unchanged){
+     setPreviewMark(null)
+     cls='preview idle'
+     const base=pv.limit?(pv.oldRem<0?'已超支 ¥'+yuan(-pv.oldRem):'月余 ¥'+yuan(pv.oldRem)+(pv.oldDaily!==null?' · 日均 ¥'+yuan(pv.oldDaily)+'/天':'')):'未设预算 · 合计 ¥'+yuan(pv.oldTotal)
+     html=`<div class="pvRow"><span class="pvMain">金额未变化 · ${pv.ym}</span><span class="pvMeta">${preBadge}</span></div>`+
+       `<div class="pvRow"><span class="pvSub">${base}</span><span class="pvMeta">${dayTag}</span></div>`+
+       scaleBar(pv.oldTotal,pv.oldTotal,pv.limit,pv.oldRem<0)
+   }else if(!pv.limit){
+     setPreviewMark(null)
+     cls='preview idle'
+     html=`<div class="pvRow"><span class="pvMain">${pv.ym} 未设预算${pv.isEmptyMonth?' · 尚无记录':''}</span><span class="pvMeta">${preBadge}<span>可按 8 设预算</span></span></div>`+
+       `<div class="pvRow"><span class="pvSub">预计月计 ¥${yuan(pv.oldTotal)} → ¥${yuan(pv.newTotal)}</span><span class="pvMeta">${pv.remDays===0?'历史月份':dayTag}</span></div>`
+   }else if(pv.remDays===0){
+     setPreviewMark(sameDialMonth?pv.newUsed:null,pv.newRem<0)
+     cls=pv.newRem<0?'preview over':pv.newRem===0||pv.warn80?'preview warn':'preview'
+     const state=pv.newRem<0?`预计超支 ¥${yuan(-pv.newRem)}`:pv.newRem===0?'预算刚好用完':`预计月余 ¥${yuan(pv.newRem)}`
+     html=`<div class="pvRow"><span class="pvMain">${pv.ym} 已结束 · 无剩余日均</span><span class="pvDelta">${state}</span></div>`+
+       `<div class="pvRow"><span class="pvSub">预计合计 ¥${yuan(pv.newTotal)} · 预算 ¥${yuan(pv.limit)}</span><span class="pvMeta">${pv.warn80?'<span class="warnTag">超80%</span>':''}${preBadge}</span></div>`+
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,pv.newRem<0,pv.oldUsed,pv.newUsed)
+   }else if(pv.newRem<0){
+     setPreviewMark(sameDialMonth?pv.newUsed:null,true)
+     cls='preview over'
+     html=`<div class="pvRow"><span class="pvMain">预计超支 ¥${yuan(-pv.newRem)}</span><span class="pvDelta">超出月度预算</span></div>`+
+       `<div class="pvRow"><span class="pvSub">预计合计 ¥${yuan(pv.newTotal)} · 预算 ¥${yuan(pv.limit)}</span><span class="pvMeta">${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,true,pv.oldUsed,pv.newUsed)
+   }else if(pv.newRem===0){
+     setPreviewMark(sameDialMonth?pv.newUsed:null,false)
+     cls='preview warn'
+     const dailyNote=pv.oldDaily!==null?`日均 ¥${yuan(pv.oldDaily)} → ¥0.00`:'日均 ¥0.00'
+     html=`<div class="pvRow"><span class="pvMain">预算刚好用完</span><span class="pvDelta">${dailyNote}</span></div>`+
+       `<div class="pvRow"><span class="pvSub">预计月余 ¥0.00 · 合计 ¥${yuan(pv.newTotal)}</span><span class="pvMeta">${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,false,pv.oldUsed,pv.newUsed)
+   }else{
+     setPreviewMark(sameDialMonth?pv.newUsed:null,false)
+     const lowered=pv.newTotal<pv.oldTotal
+     cls=pv.warn80?'preview warn':lowered?'preview save':'preview'
+     const dSign=pv.deltaDaily===null?'':pv.deltaDaily<0?`−¥${yuan(-pv.deltaDaily)} / 天`:pv.deltaDaily>0?`+¥${yuan(pv.deltaDaily)} / 天`:'日均不变'
+     const mainText=pv.oldDaily!==null?
+       `预计日均 ¥${yuan(pv.oldDaily)}<span class="pvArrow">→</span>¥${yuan(pv.newDaily)}`:
+       `恢复至预算内 · 日均 ¥${yuan(pv.newDaily)} / 天`
+     html=`<div class="pvRow"><span class="pvMain">${mainText}</span><span class="pvDelta">${dSign}</span></div>`+
+       `<div class="pvRow"><span class="pvSub">预计月余 ¥${yuan(pv.newRem)} · 合计 ¥${yuan(pv.newTotal)}</span><span class="pvMeta">${pv.warn80?'<span class="warnTag">超80%</span>':''}${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,false,pv.oldUsed,pv.newUsed)
+   }
+ }
+ box.className=cls
+ box.innerHTML=html
+}
 function form(b){
  const id=b?.id??Math.max(0,...all().map(b=>b.id))+1
  const date=b?.date||(month===db.date.slice(0,7)?db.date:month+'-01')
- screen('form',b?'修改账单':'新增账单',`<form id="entry">
- <div class="fields"><label class="field">编号<input name="id" value="${id}" ${b?'readonly':''} required inputmode="numeric"></label><label class="field">类别<select name="cat">${options(db.categories,b?.cat)}</select></label></div>
- <label class="field">日期<input name="date" type="date" min="0001-01-01" max="9999-12-31" value="${date}" required></label>
- <label class="field">消费说明<input name="item" maxlength="80" required placeholder="如 食堂午饭" value="${esc(b?.item||'')}"></label>
- <div class="fields"><label class="field">金额<input name="amount" value="${b?.amount||''}" placeholder="0.00" inputmode="decimal" required></label><label class="field">支付<select name="pay">${options(db.payments,b?.pay||'校园卡')}</select></label></div>
+ screen('form',b?`修改账单 #${b.id}`:'新增账单',`<form id="entry">
+ <div class="fields"><label class="field">编号<input name="id" value="${id}" ${b?'readonly':''} required inputmode="numeric" autocomplete="off"></label><label class="field">类别<select name="cat">${options(db.categories,b?.cat)}</select></label></div>
+ <div class="fields entryMain"><label class="field">日期<input name="date" type="date" min="0001-01-01" max="9999-12-31" value="${date}" required></label><label class="field">支付<select name="pay">${options(db.payments,b?.pay||'校园卡')}</select></label></div>
+ <div class="fields entryMoney"><label class="field">说明<input name="item" maxlength="80" required placeholder="如 食堂午饭" value="${esc(b?.item||'')}" autocomplete="off"></label><label class="field">金额<input name="amount" value="${b?.amount||''}" placeholder="0.00" inputmode="decimal" autocomplete="off" required></label></div>
+ <section id="preview" class="preview idle" aria-live="polite"></section>
  <div class="error" role="alert"></div><div class="command">${btn('home','取消')}<button class="action">${b?'确认修改':'确认新增'} ↵</button></div></form>`)
- $('#entry').oninput=()=>$('.error').textContent=''
- $('#entry').onsubmit=async e=>{
+ const entry=$('#entry')
+ const refreshPreview=()=>renderPreview(calcPreview(entry.elements.date.value,entry.elements.amount.value,b))
+ entry.oninput=()=>{ $('.error').textContent=''; refreshPreview() }
+ entry.onchange=refreshPreview
+ refreshPreview()
+ entry.onsubmit=async e=>{
  e.preventDefault()
  const f=new FormData(e.target),fields=['id','date','cat','item','amount','pay'].map(k=>f.get(k))
  const before=db.months[fields[1].slice(0,7)]
- const entry=e.target,confirmButton=entry.querySelector('.action'),label=confirmButton.textContent
+ const confirmButton=entry.querySelector('.action'),label=confirmButton.textContent
  entry.setAttribute('aria-busy','true');confirmButton.textContent='提交中…'
  for(const control of entry.elements)control.disabled=true
  if(await send([b?'edit':'add',...fields])){
    month=fields[1].slice(0,7)
-   if(b)note('修改完成','已修改内存账单 #'+b.id)
-   else receipt(current(+fields[0]),before)
+   if(b){
+     const m=M()
+     const summary=+m.limit?`${month} 合计 ¥${money(m.total)} · ${m.status==='已超支'?'已超支 ¥'+money(m.remaining.slice(1)):'剩余 ¥'+money(m.remaining)}${m.daily?' · 日均 ¥'+money(m.daily)+'/天':''}`:`${month} 合计 ¥${money(m.total)}`
+     note('修改完成',`已修改内存账单 #${b.id}<br>${summary}`,btn('home','完成','action')+btn('1','返回列表')+btn('paper'+b.id,'凭条'))
+   }else receipt(current(+fields[0]),before)
  }else{
    entry.removeAttribute('aria-busy');confirmButton.textContent=label
    for(const control of entry.elements)control.disabled=false
    entry.querySelector('input[name=amount]').focus()
  }
  }
- $('#entry input[name=item]').focus()
+ $(b?'#entry input[name=amount]':'#entry input[name=item]').focus()
 }
 async function send(fields){
  if(!live||busy)return false
@@ -1043,8 +1257,9 @@ async function send(fields){
   if(fields.some(x=>/[\r\n\t]/.test(String(x))))throw Error('内容含无效字符。')
   const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:[db.rev,...fields].join('\t')})
   if(!res.ok)throw Error(await res.text())
-  const before=db.chain
-  db=await res.json();dirty=true
+  const before=db.chain,prevRev=db.rev
+  db=await res.json()
+  if(db.rev!==prevRev)dirty=true
   if(fields[0]==='add'||fields[0]==='delete'){
     lastChange={before,after:db.chain,add:fields[0]==='add',id:+fields[1]}
   }
@@ -1067,12 +1282,13 @@ function receipt(b,old){
  const diff=able?db.delta:null
  const zoom=able?([20,10,5,2,1].find(x=>(100-db.level)*x<=70)||1):1
  const drop=able?(100-db.level)*zoom:0
- const impact=able?`<div>含当日 ${n} 天 · 日均减少 ¥${diff}</div>`:''
+ const preNote=b.date>db.date?' <span class="preTag">预记</span>':''
+ const impact=able?`<div>含当日 ${n} 天 · 日均减少 ¥${diff}${preNote}</div>`:''
  const levels=able?`<div class="line">¥${old.daily} → <b class="readout">¥${m.daily} / 天</b></div>
  <div class="chartline"><div id="wave" style="--end:${db.level}%;--low:${db.pit}%">${Array.from({length:n},(_,i)=>`<i style="--wait:${i*15}ms;--pit:${i?'100%':'var(--low)'}"></i>`).join('')}</div>
  <div class="loupe" style="--drop:${drop}%"><div class="well"><i></i></div>
  <span class="zoom">×${zoom} 游标</span><span class="pointer" style="top:clamp(1.68em,var(--drop),5.5em)">${m.daily}</span></div></div>
- <div class="line muted"><span>${db.date.slice(5).replace("-","/")}</span><span>预算均摊示意</span><span>${month.slice(-2)}/${m.days}</span></div>${impact}`:`<p>${esc(b.item)} · ¥${b.amount}</p><p>本月合计 ¥${m.total} · ${m.status}</p>${m.status==="已超支"?`<p class="lit">已超支 ¥${m.remaining.slice(1)}</p>`:""}`
+ <div class="line muted"><span>${db.date.slice(5).replace("-","/")}</span><span>预算均摊示意</span><span>${month.slice(-2)}/${m.days}</span></div>${impact}`:`<p>${esc(b.item)} · ¥${b.amount}${preNote}</p><p>本月合计 ¥${m.total} · ${m.status}</p>${m.status==="已超支"?`<p class="lit">已超支 ¥${m.remaining.slice(1)}</p>`:""}`
  screen('receipt','已新增 · 内存暂存',`${levels}<div class="command">${btn('home','完成')}${btn('2','再记一笔','action')}</div>`)
  lastJob={b,m,rev:db.rev,title:'暂存凭条 · 未存盘',summary:`本月 ¥${old?.total||'0.00'} → ¥${m.total}`,impact}
  printTicket(lastJob)
@@ -1086,7 +1302,7 @@ function showReport(){
  <div class="pair"><span>截至基准日 ¥${m.past}</span><span>未来日期 ¥${m.future}</span><span>预算 ${+m.limit?'¥'+money(m.limit):'未设'}</span><span>剩余 ${+m.limit?'¥'+money(m.remaining):'—'}</span><span>日均可用 ${m.daily?'¥'+m.daily:'—'}</span></div><hr>${tracks(m)}
  <table class="matrix"><thead><tr><th>分类 / 元</th>${Array.from({length:m.days},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${m.cats.map(([name,value,share,days])=>`<tr><td>${name} ${value} · ${share}</td>`+days.map((c,i)=>`<td>${c?`<b title="${name} ${i+1}日" style="width:${Math.min(10,4+Math.sqrt(c)/11)}px;aspect-ratio:1" class="${month+'-'+String(i+1).padStart(2,'0')>db.date?'future':''}"></b>`:'·'}</td>`).join('')+'</tr>').join('')}</tbody></table>
  <p>● 截至基准日　□ 未来日期　· 无记录　斜线表示未来记录占用的预算</p>
- <table><thead><tr><th>编号</th><th>日期</th><th>分类</th><th>摘要</th><th>支付</th><th>金额</th></tr></thead><tbody>${a.map(b=>`<tr><td>${b.id}</td><td>${b.date}${b.date>db.date?'*':''}</td><td>${b.cat}</td><td style="max-width:17em">${esc(b.item)}</td><td>${b.pay}</td><td>¥${b.amount}</td></tr>`).join('')}</tbody></table>
+ <table><thead><tr><th>编号</th><th>日期</th><th>分类</th><th>摘要</th><th>支付</th><th>金额</th></tr></thead><tbody>${a.map(b=>`<tr><td>${b.id}</td><td>${b.date}${b.date>db.date?'*<span class="repPre">预记</span>':''}</td><td>${b.cat}</td><td style="max-width:17em">${esc(b.item)}</td><td>${b.pay}</td><td>¥${b.amount}</td></tr>`).join('')}</tbody></table>
  <h3>合计　¥${m.total}</h3><small>* 日期晚于演示基准日。报告仅供查阅，不能替代账本存档。</small>`
  report.showModal();report.scrollTop=0
 }
@@ -1103,6 +1319,15 @@ async function action(k){
  if(!live&&['2','3','4','8','9','10'].includes(k))return readOnly()
  if(['1','3','4','5','6'].includes(k))return browse(k)
  if(k==='L')return openChain()
+ if(k==='sortChain'){
+   const prevRev=db.rev
+   if(await send(['sort','amount'])){
+     const changed=db.rev!==prevRev
+     order=0
+     note('单链表 · 金额升序',changed?'已调用组内 sortByAmount() 按金额升序重排单链表，同价账单保留原相对顺序。':'单链表已按金额升序排列，节点顺序未变。',btn('1','查看列表')+btn('L','查看链表顺序','action'))
+   }
+   return
+ }
  if(k==='mutation')return inspectList(undefined,lastChange)
  if(k==='2')return form()
  if(k==='7')return statistics()

@@ -17,7 +17,7 @@ const Bill samples[] = {
  {4,"2026-12-07","餐饮","食堂晚饭",18.50,"校园卡"},
  {5,"2026-12-12","娱乐","校园电影",32,"微信"},
  {6,"2026-12-15","其他","洗衣费",6,"支付宝"},
- {7,"2026-11-29","学习","打印讲义",12.80,"支付宝"},
+ {7,"2026-11-29","学习","打印讲义",12.80,"校园卡"},
  {8,"2026-11-30","交通","公交车票",2,"现金"},
  {9,"2027-01-01","餐饮","早饭",8,"校园卡"},
  {10,"2026-12-19","学习","数据结构书",39.90,"微信"}
@@ -184,6 +184,10 @@ string Panel::command(const string& input) {
     if(f[1]=="budget" && f.size()==4 && validMonth(f[2])) {
         if(!parseMoney(f[3],value) || value<=0) return "预算须大于零，最多两位小数。";
         budget[f[2]]=value;
+    } else if(f[1]=="sort" && f.size()==3 && f[2]=="amount") {
+        // 直接复用组内按金额升序重排单链表的实现，保持同价相对顺序。
+        if(sortByAmount(ledger)) ++revision;
+        return "";
     } else if(!parseId(f[2],id)) return "请输入有效的正整数编号。";
     else if(f[1]=="delete" && f.size()==3) {
         if(!removeBill(ledger,id)) return "未找到账单。";
@@ -225,8 +229,8 @@ void Panel::terminal() {
              << "   BUDGET [" << string(a,'#') << string(b-a,'/') << string(50-b,' ') << "] " << pct(m.total,m.limit) << "\n"
              << "   # 截至基准日   / 未来日期记录   空白为剩余预算\n"
              << string(76,'-') << "\n"
-             << "   1 浏览   2 新增   3 修改   4 删除   5 查询   7 统计   0 退出\n"
-             << "   L 单链表查找演示   ·   6 排序 / 8 预算 / E 月报请在图形原型体验。\n";
+             << "   1 浏览   2 新增   3 修改   4 删除   5 查询   6 排序   7 统计   8 预算   0 退出\n"
+             << "   L 单链表查找演示   ·   9/10 文件待接入   ·   E 月报与实时预览请用图形界面。\n";
         if(!readLine(" > ",commandText)) break;
         if(commandText=="0") {
             string answer;
@@ -235,11 +239,15 @@ void Panel::terminal() {
         else if(commandText=="2") revision+=addMenu(ledger);
         else if(commandText=="3") revision+=editMenu(ledger);
         else if(commandText=="4") revision+=deleteMenu(ledger);
-        else if(commandText=="5") {
-            int id; string s;
-            if(readLine("账单编号：",s) && parseId(s,id) && findBill(ledger,id)) {
-                printBillHeader(); printBill(*findBill(ledger,id));
-            } else cout << "未找到。\n";
+        else if(commandText=="5") queryMenu(ledger);
+        else if(commandText=="6") {
+            if(sortByAmount(ledger)) {
+                ++revision;
+                cout << "已按金额升序排列。\n";
+            } else if(ledger.head) {
+                cout << "账单已按金额升序排列，顺序未变。\n";
+            }
+            listBills(ledger);
         } else if(commandText=="L" || commandText=="l") {
             string s;
             int id;
@@ -263,6 +271,7 @@ void Panel::terminal() {
             }
             if (!p) cout << "到达 nullptr，未找到 #" << id << "。\n";
         } else if(commandText=="7") statsMenu(ledger);
+        else if(commandText=="8") budgetMenu(ledger);
         else cout << "请使用上方可用指令。\n";
     }
 }

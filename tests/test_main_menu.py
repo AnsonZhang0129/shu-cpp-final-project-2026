@@ -203,6 +203,33 @@ class MainMenuTest(unittest.TestCase):
         out = self.run_menu(add + ["7", "2", "2026-12", "0", "1"])
         self.assertIn("2026-12共 1 笔，支出合计 39.90 元", out)
 
+    def test_budget_states(self):
+        out = self.run_menu(add + [
+            "8", "2026-12", "50.00",
+            "8", "2026-12", "49.87",
+            "8", "2026-12", "39.90",
+            "8", "2026-12", "39.89",
+            "0", "1",
+        ])
+        self.assertIn("预算正常", out)
+        self.assertIn("剩余 10.10 元", out)
+        self.assertIn("已使用超过 80% 的预算", out)
+        self.assertIn("预算已用完，剩余 0.00 元", out)
+        self.assertIn("已超支 0.01 元", out)
+
+    def test_budget_invalid_and_cancel(self):
+        out = self.run_menu(add + [
+            "8", "2026-13",
+            "8", "2026-12", "0",
+            "8", "2026-12", "-10",
+            "8", "",
+            "8", "2026-12", "",
+            "0", "1",
+        ])
+        self.assertIn("月份无效", out)
+        self.assertEqual(out.count("预算须为大于 0 的金额"), 2)
+        self.assertNotIn("已超支", out)
+
     def test_cancel_exit(self):
         out = self.run_menu(add + ["0", "0", "1", "0", "1"])
         self.assertEqual(out.count("账单尚未保存"), 2)

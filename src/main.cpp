@@ -20,7 +20,7 @@ void showMenu() {
          << " 5. 查询账单\n"
          << " 6. 按金额升序排序\n"
          << " 7. 消费统计\n"
-         << " 8. 月度预算（待接入）\n"
+         << " 8. 月度预算\n"
          << " 9. 保存账单（待接入）\n"
          << "10. 重新打开账本（待接入）\n"
          << " 0. 退出\n"
@@ -51,6 +51,7 @@ int runMenu() {
                 listBills(ledger);
                 break;
             case 7: statsMenu(ledger); break;
+            case 8: budgetMenu(ledger); break;
             case 0: {
                 // 暂未接入文件保存，账本非空时防止误退出。
                 if (ledger.head) {
