@@ -1,6 +1,6 @@
 # MARGIN MF-01 V1.5 · 实时预算预览与后端联调原型
 
-这个 Windows 原型独立编译，复用小组手写的单链表、校验、增删改、查询、排序、统计与月度预算模块。共享主程序仍从仓库根目录的 `src/main.cpp` 启动。
+本原型独立编译，复用小组手写的单链表、校验、增删改、查询、排序、统计与月度预算模块。共享主程序仍从仓库根目录的 `src/main.cpp` 启动。
 
 **仅用样例体验。** 账本保存在内存中，退出后修改会丢失。菜单 `9`（保存账单）和 `10`（重新打开账本）仍等待负责存储的队友完成 `src/storage.cpp`，本原型不越权代写文件读写。按 `E` 可打印或导出当月只读报告，报告无法导回为账本。
 
@@ -10,14 +10,14 @@
 
 [观看 V1.5 实机演示](MF-01-demo.mp4)
 
-## 早期 Demo 补充逻辑与后端接入说明
+## 早期 Demo 与 V1.5 初版接入记录
 
 为严格遵守课程说明中「核心单链表操作和文件读写必须手写实现」「可以借助 AI 工具设计图形化界面」及「如实说明 AI 使用情况、代码与提交日志相符」的要求，现将原型演进与后端接入情况如实说明如下：
 
 1. **早期版本（V1.0–V1.4）的性质**：
    - **已推送后端原样复用**：自 V1.0 起，当时已经推送到主分支的队友后端代码（`src/ledger.cpp`、`src/crud.cpp`、`src/validation.cpp`、`src/ui.cpp`、`src/stats_feature.cpp` 已合入部分）均**直接原封不动编译复用**，未用 AI 重写。
    - **未合入部分临时补充**：在队友负责的查询、排序、月度预算及文件存储模块尚未全部合入主分支之前，为了提前测试 Demo、查看可视化外观与交互效果，仅在独立原型目录中用 AI 辅助编写了临时展示与视图聚合逻辑（如内置内存样例、`Month` 展示视图、浏览器端列表排序与本机通信外壳）。这些补充逻辑**仅用于可视化 Demo 预演**，从未替代主程序 `src/main.cpp` 或改写队友手写的核心单链表。
-2. **当前版本（V1.5）后端接入情况**：已同步主分支最新提交（`1332c64`），100% 原样链接并调用队友手写的 `src/ledger.cpp`、`src/crud.cpp`、`src/validation.cpp`、`src/ui.cpp`、`src/query_sort.cpp`（`queryMenu`、`sortByAmount`）和 `src/stats_feature.cpp`（`statsMenu`、`budgetMenu`），未改动任何一行队友源码；样例账单 `#7` 的支付方式亦已与正式 M1 样例 `data/data.txt` 对齐为「校园卡」。
+2. **V1.5 初版后端接入情况**：已同步主分支最新提交（`1332c64`），100% 原样链接并调用队友手写的 `src/ledger.cpp`、`src/crud.cpp`、`src/validation.cpp`、`src/ui.cpp`、`src/query_sort.cpp`（`queryMenu`、`sortByAmount`）和 `src/stats_feature.cpp`（`statsMenu`、`budgetMenu`），未改动任何一行队友源码；样例账单 `#7` 的支付方式亦已与正式 M1 样例 `data/data.txt` 对齐为「校园卡」。
    - **字符模式（`Terminal.cmd` / `MF-01.exe --terminal`）**：`1`–`8` 全部直接调用队友原函数（含 `queryMenu` 5 种查询、`sortByAmount` 稳定升序重排与 `budgetMenu` 月预算检查），并保留 `L` 单链表逐步查找演示。
    - **图形界面（`MF-01.exe`）**：增删改直接调用 `addBill`、`updateBill`、`removeBill`，校验与金额换算直接调用 `validation.cpp` 原函数；列表视图（`[1]` / `[6]`）在保留非破坏性浏览排序的同时，新增「重排链表 ↑」按钮直接调用队友的 `sortByAmount(ledger)`，随后可按 `L` 直观查看重排后的真实单链表节点顺序。因队友的统计与预算接口为控制台输出菜单，图形仪表盘与录入预览的月度汇总在不改动队友源码的前提下由展示层按同一整数分口径只读计算。
    - **待接入项**：负责存储的队友尚未合入 `src/storage.cpp`，菜单 `9`、`10` 继续保持待接入提示，不越权代写文件读写。
@@ -39,6 +39,10 @@
 - **单月只读月报（`E`）**：支持打印/PDF 与离线单月导出，单月导出不包含其他月份账单及链表信息。
 
 ## 使用方法
+
+macOS 在项目根目录运行 `./试用图形账本.command`。Windows 按下方步骤编译。
+
+本机版与终端共用 C++ 查询、排序、统计和预算逻辑。原搜索框还可输入 `2026-12` 查月份、`10~20` 查金额区间。浏览排序只改变显示，点「重排链表 ↑」才修改账本顺序。离线快照仅支持本月快筛。
 
 在仓库根目录用 Windows PowerShell 运行以下命令（需安装 MinGW g++）：
 
@@ -71,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File .\prototypes\MF-01\build.ps1
    - `1280×640`、`960×600`、`390×844` 三视口录入页：`docOverflowX=0`、`elOverflowX=0`、`elOverflowY=0`，输入框、预览区与确认键全部完整可见。
 4. **V1.4 全量回归（`work/mf14-check.cjs` & `work/mf14-reg.cjs live`）**：全部 `PASS` / `OFFLINE OK` / `LIVE OK`，原有音效、配色、出纸撕票、旋钮回放与单链表演示零退化。
 
-## 联调与 AI 辅助范围
+## V1.5 初版联调与 AI 辅助范围
 
 - **手写核心业务模块（100% 原版复用）**：单链表（`src/ledger.cpp`）、字段校验（`src/validation.cpp`）、增删改（`src/crud.cpp`、`src/ui.cpp`）、查询与排序（`src/query_sort.cpp`）、统计与月度预算（`src/stats_feature.cpp`）均由小组成员按分工手写实现；自早期原型起，凡当时已推送到主分支的模块均原封不动复用，未合入的文件读写（`src/storage.cpp`）继续留空待队友实现。
 - **终端主菜单与联调（`src/main.cpp`、`tests/test_main_menu.py`）**：由本人主导菜单流程设计、队友模块接入与联调验收，代码保持简洁的 C++11 基础结构便于独立理解与讲解；编写、排错及自动化测试脚本整理有 AI 辅助（与 2026-12-18 开发日志口径一致）。

@@ -3,7 +3,11 @@
 #include <algorithm>
 #include <sstream>
 #include <iomanip>
+#ifdef __APPLE__
+#include <screen.inc>
+#else
 #include "screen.inc"
+#endif
 using namespace std;
 
 namespace {
@@ -24,16 +28,22 @@ const Bill samples[] = {
 };
 
 // 金额与图表计算集中在 C++。只读视图不移动节点，也不改变账本顺序。
-struct Month {
+struct Month : SpendingStats {
     vector<const Bill*> rows;
-    map<string,long long> category;
-    long long total=0, past=0, limit=0;
+    long long past=0, limit=0;
+    long long dayTotals[31] = {};
     int days=31, done=0;
-    long long daily() const {
-        if (days==done || limit<=total) return 0;
-        return (limit-total)/(days-done);
+    long long dailyFor(long long spent) const {
+        return days > done && limit > spent ? (limit-spent)/(days-done) : 0;
     }
+    long long daily() const { return dailyFor(total); }
 };
+// 以演示基准日计剩余天数，包含当天。未产生账单的月份也可试算。
+void calendar(Month& m, const string& month, const string& date) {
+    while (!validDate(month + "-" + number(m.days))) --m.days;
+    if (month < date.substr(0, 7)) m.done = m.days;
+    if (month == date.substr(0, 7)) m.done = atoi(date.substr(8).c_str()) - 1;
+}
 typedef map<string,Month> Months;
 Months view(const Panel& p) {
     Months months;
@@ -44,16 +54,11 @@ Months view(const Panel& p) {
         Month& m=months[b.date.substr(0,7)];
         m.rows.push_back(&b);
         long long value=toCents(b.amount);
-        m.total+=value;
-        m.category[b.category]+=value;
+        m.add(b);  // 同终端逐笔汇总，原型最多 500 笔。
+        m.dayTotals[atoi(b.date.substr(8).c_str()) - 1] += value;
         if (b.date<=p.date) m.past+=value;
     }
-    for(auto& pair:months) {
-        Month& m=pair.second;
-        while(!validDate(pair.first+"-"+number(m.days))) --m.days;
-        if(pair.first<p.date.substr(0,7)) m.done=m.days;
-        if(pair.first==p.date.substr(0,7)) m.done=atoi(p.date.substr(8).c_str())-1;
-    }
+    for(auto& pair:months) calendar(pair.second, pair.first, p.date);
     return months;
 }
 
@@ -61,7 +66,6 @@ Months view(const Panel& p) {
 long long ratio(long long value,long long all) {
     return all ? (value*10000+all/2)/all : 0;
 }
-string pct(long long value,long long all) {return moneyText(ratio(value,all))+"%";}
 
 string quote(const string& raw) {
     ostringstream out;
@@ -95,24 +99,106 @@ void writeChain(ostringstream& out, const Ledger& ledger) {
     out << "]}";
 }
 
+string statusText(BudgetState state) {
+    switch (state) {
+        case BudgetState::Normal: return "正常";
+        case BudgetState::Warning: return "超过 80%";
+        case BudgetState::UsedUp: return "已用完";
+        case BudgetState::Over: return "已超支";
+        default: return "未设置";
+    }
+}
+
+void writeIds(ostringstream& out, const vector<const Bill*>& rows) {
+    out << "[";
+    for (size_t i=0; i<rows.size(); ++i) {
+        if (i) out << ",";
+        out << rows[i]->id;
+    }
+    out << "]";
+}
+
+// 日期↓、金额↓只排序列表副本。原列表为倒序录入，同一天或同价时保留该顺序。
+void writeSortedIds(ostringstream& out, const vector<const Bill*>& rows, SortField field) {
+    Ledger copy;
+    for (size_t i=rows.size(); i>0; --i) copy.append(*rows[i-1]);
+    sortBills(copy, field, false);
+    vector<const Bill*> sorted;
+    for (const Node* p=copy.head; p; p=p->next) sorted.push_back(&p->bill);
+    writeIds(out, sorted);
+}
+
+// 将原版单个搜索框的内容交给组内的查询函数，默认范围是旋钮所指月份。
+string search(const Ledger& ledger, string month, string key, const string& order, string& result) {
+    QueryMode mode=ByKeyword;
+    string upper;
+    if (key.find_first_not_of("0123456789")==string::npos) mode=ById;
+    else if ((key.size()==6 || key.size()==7) && key[4]=='-' &&
+             key.find_first_not_of("0123456789")==4) {
+        month=key;
+        mode=ByMonth;
+    } else if (find(categories.begin(),categories.end(),key)!=categories.end()) mode=ByCategory;
+    else if (find(payTypes.begin(),payTypes.end(),key)!=payTypes.end()) mode=ByPayment;
+    else {
+        // 例如 10~20，包含 10 元和 20 元。
+        size_t pos=key.find('~');
+        if (pos!=string::npos && key.find_first_not_of("0123456789.~")==string::npos) {
+            upper=key.substr(pos+1);
+            key=key.substr(0,pos);
+            mode=ByAmount;
+        }
+    }
+    vector<const Bill*> rows;
+    string error;
+    if (!queryBills(ledger,mode,key,upper,rows,error,true)) return error;
+    vector<const Bill*> shown;
+    for (const Bill* b : rows)
+        if (b->date.substr(0,7)==month) shown.push_back(b);
+
+    ostringstream out;
+    out << "{\"ids\":";
+    if (order=="1" || order=="2") {
+        writeSortedIds(out,shown,order=="1" ? SortField::Date : SortField::Amount);
+    } else {
+        if (order=="0") reverse(shown.begin(),shown.end());
+        writeIds(out,shown);
+    }
+    out << "}";
+    result=out.str();
+    return "";
+}
+
 string monthJson(const Month& m) {
     ostringstream o;
-    const long long used=ratio(m.total,m.limit),actual=ratio(m.past,m.limit);
-    string status=!m.limit?"未设置":m.total>m.limit?"已超支":m.total==m.limit?"已用完":
-        m.total*5>m.limit*4?"超过 80%":"正常";
+    const BudgetResult budget = evaluateBudget(m.total, m.limit);
     o << "{\"days\":" << m.days << ",\"done\":" << m.done
-      << ",\"progress\":" << ratio(m.done,m.days) << ",\"used\":" << used
-      << ",\"actual\":" << actual << ",\"status\":" << quote(status)
-      << ",\"remaining\":" << quote(moneyText(m.limit-m.total))
-      << ",\"total\":" << quote(moneyText(m.total)) << ",\"limit\":" << quote(moneyText(m.limit))
+      << ",\"progress\":" << ratio(m.done,m.days) << ",\"used\":" << ratio(m.total,m.limit)
+      << ",\"actual\":" << ratio(m.past,m.limit) << ",\"status\":" << quote(statusText(budget.state))
+      << ",\"total\":" << quote(moneyText(m.total))
+      << ",\"remaining\":" << quote(moneyText(budget.remaining))
+      << ",\"limit\":" << quote(moneyText(m.limit))
       << ",\"past\":" << quote(moneyText(m.past)) << ",\"future\":" << quote(moneyText(m.total-m.past))
       << ",\"daily\":" << (m.limit && m.days>m.done && m.total<=m.limit?quote(moneyText(m.daily())):"null")
-      << ",\"cats\":[";
+      << ",\"timeline\":[";
+    long long spent = 0;
+    for (int i=0; i<m.days; ++i) {
+        if (i) o << ",";
+        spent += m.dayTotals[i];
+        o << "[" << m.dayTotals[i] << "," << spent << ",";
+        if (m.limit) o << evaluateBudget(spent,m.limit).remaining;
+        else o << "null";
+        o << "," << ratio(spent,m.limit) << "]";
+    }
+    o << "],\"byDate\":";
+    writeSortedIds(o, m.rows, SortField::Date);
+    o << ",\"byAmount\":";
+    writeSortedIds(o, m.rows, SortField::Amount);
+    o << ",\"cats\":[";
     for(size_t i=0;i<categories.size();++i) {
         const string& name=categories[i];
-        const long long value=m.category.count(name)?m.category.at(name):0;
+        const long long value=m.byCategory.count(name)?m.byCategory.at(name):0;
         if(i) o << ",";
-        o << "[" << quote(name) << "," << quote(moneyText(value)) << "," << quote(pct(value,m.total)) << ",[";
+        o << "[" << quote(name) << "," << quote(moneyText(value)) << "," << quote(ratioText(value,m.total)) << ",[";
         for(int day=1;day<=m.days;++day) {
             long long sum=0;
             for(const Bill* b:m.rows)
@@ -133,6 +219,50 @@ string monthJson(const Month& m) {
     }
     o << "]}";
     return o.str();
+}
+
+// 只试算目标月份，不修改节点。修改同月记录时先扣掉原金额。
+string previewJson(const Panel& panel, const string& date, const string& amount,
+                   const Bill* edited) {
+    if (!validDate(date)) return "{\"kind\":\"badDate\"}";
+    const string ym = date.substr(0,7);
+    long long cents = 0;
+    if (!amount.empty() && (!parseMoney(amount,cents) || cents == 0))
+        return "{\"kind\":\"invalid\",\"ym\":" + quote(ym) + "}";
+
+    Month m;
+    calendar(m, ym, panel.date);
+    summarize(panel.ledger, ym, m);
+    if (panel.budget.count(ym)) m.limit = panel.budget.at(ym);
+    const int days = m.days - m.done;
+    const bool cross = edited && edited->date.substr(0,7) != ym;
+    const long long removed = edited && !cross ? toCents(edited->amount) : 0;
+    const long long oldTotal = m.total;
+    const long long next = amount.empty() ? m.total : m.total - removed + cents;
+    const BudgetResult before = evaluateBudget(m.total, m.limit);
+    const BudgetResult after = evaluateBudget(next, m.limit);
+    const bool hadDaily = days && m.limit && before.remaining >= 0;
+    const bool hasDaily = days && m.limit && after.remaining >= 0;
+    const long long oldDaily = m.daily();
+    const long long newDaily = m.dailyFor(next);
+    ostringstream out;
+    out << boolalpha << "{\"kind\":" << quote(amount.empty() ? "idle" : "ok")
+        << ",\"ym\":" << quote(ym) << ",\"baseYm\":" << quote(panel.date.substr(0,7))
+        << ",\"isFuture\":" << (date > panel.date) << ",\"isCrossMonth\":" << cross
+        << ",\"unchanged\":" << (edited && !cross && removed == cents)
+        << ",\"isEmptyMonth\":" << (m.count == 0) << ",\"remDays\":" << days
+        << ",\"limit\":" << m.limit << ",\"oldTotal\":" << oldTotal
+        << ",\"newTotal\":" << next << ",\"oldRem\":" << before.remaining
+        << ",\"newRem\":" << after.remaining << ",\"oldDaily\":";
+    if (hadDaily) out << oldDaily; else out << "null";
+    out << ",\"newDaily\":";
+    if (hasDaily) out << newDaily; else out << "null";
+    out << ",\"deltaDaily\":";
+    if (hadDaily && hasDaily) out << newDaily-oldDaily; else out << "null";
+    out << ",\"oldUsage\":" << quote(before.usage) << ",\"newUsage\":" << quote(after.usage)
+        << ",\"newUsed\":" << ratio(next,m.limit) << ",\"state\":" << quote(statusText(after.state))
+        << ",\"warn80\":" << (after.state == BudgetState::Warning) << "}";
+    return out.str();
 }
 } // namespace
 
@@ -172,7 +302,8 @@ string Panel::page(bool live,const string& onlyMonth) const {
 
 // 界面只解释按键和表单，查重、校验、增删改仍走组内原函数。
 // 一次请求只接受一条命令。版本号阻止两个窗口互相覆盖。
-string Panel::command(const string& input) {
+string Panel::command(const string& input, string* result) {
+    if (result) result->clear();
     istringstream stream(input);
     vector<string> f;
     string field;
@@ -181,12 +312,32 @@ string Panel::command(const string& input) {
     string error;
     long long value=0;
     int id=0;
+    // 只读请求直接返回查询编号或试算值，不改变修订号、凭条或未保存状态。
+    if (result && f[1]=="query" && f.size()==5 && validMonth(f[2])) {
+        if (f[4]!="0" && f[4]!="1" && f[4]!="2" && f[4]!="chain") return "排序方式无效。";
+        return search(ledger,f[2],f[3],f[4],*result);
+    }
+    if (result && f[1]=="preview" && f.size()==5) {
+        const Bill* edited = nullptr;
+        if (f[4]!="0") {
+            if (!parseId(f[4],id) || !(edited=findBill(ledger,id))) return "未找到账单。";
+        }
+        *result = previewJson(*this, f[2], f[3], edited);
+        return "";
+    }
     if(f[1]=="budget" && f.size()==4 && validMonth(f[2])) {
         if(!parseMoney(f[3],value) || value<=0) return "预算须大于零，最多两位小数。";
         budget[f[2]]=value;
-    } else if(f[1]=="sort" && f.size()==3 && f[2]=="amount") {
-        // 直接复用组内按金额升序重排单链表的实现，保持同价相对顺序。
-        if(sortByAmount(ledger)) ++revision;
+    } else if (f[1]=="sort") {
+        // 兼容旧版重排按钮。新界面显式传入字段和方向。
+        if (f.size()==3 && f[2]=="amount") {
+            if (sortByAmount(ledger)) ++revision;
+        } else {
+            int field;
+            if (f.size()!=4 || !parseId(f[2],field) || field>3 ||
+                (f[3]!="asc" && f[3]!="desc")) return "排序字段或方向无效。";
+            if (sortBills(ledger, static_cast<SortField>(field), f[3]=="asc")) ++revision;
+        }
         return "";
     } else if(!parseId(f[2],id)) return "请输入有效的正整数编号。";
     else if(f[1]=="delete" && f.size()==3) {
@@ -225,8 +376,8 @@ void Panel::terminal() {
              << string(76,'-') << "\n"
              << "   本月 " << m.rows.size() << " 笔   合计 CNY " << moneyText(m.total)
              << "   剩余日均 " << (m.total>m.limit?"已超支":moneyText(m.daily())) << "\n\n"
-             << "   TIME   [" << string(t,'=') << string(50-t,'.') << "] " << pct(m.done,m.days) << "\n"
-             << "   BUDGET [" << string(a,'#') << string(b-a,'/') << string(50-b,' ') << "] " << pct(m.total,m.limit) << "\n"
+             << "   TIME   [" << string(t,'=') << string(50-t,'.') << "] " << ratioText(m.done,m.days) << "\n"
+             << "   BUDGET [" << string(a,'#') << string(b-a,'/') << string(50-b,' ') << "] " << evaluateBudget(m.total,m.limit).usage << "\n"
              << "   # 截至基准日   / 未来日期记录   空白为剩余预算\n"
              << string(76,'-') << "\n"
              << "   1 浏览   2 新增   3 修改   4 删除   5 查询   6 排序   7 统计   8 预算   0 退出\n"
@@ -240,15 +391,8 @@ void Panel::terminal() {
         else if(commandText=="3") revision+=editMenu(ledger);
         else if(commandText=="4") revision+=deleteMenu(ledger);
         else if(commandText=="5") queryMenu(ledger);
-        else if(commandText=="6") {
-            if(sortByAmount(ledger)) {
-                ++revision;
-                cout << "已按金额升序排列。\n";
-            } else if(ledger.head) {
-                cout << "账单已按金额升序排列，顺序未变。\n";
-            }
-            listBills(ledger);
-        } else if(commandText=="L" || commandText=="l") {
+        else if(commandText=="6") revision+=sortMenu(ledger);
+        else if(commandText=="L" || commandText=="l") {
             string s;
             int id;
             if (!readLine("查找编号：", s)) break;

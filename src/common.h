@@ -1,6 +1,7 @@
 #ifndef STUDENT_BILLS_COMMON_H
 #define STUDENT_BILLS_COMMON_H
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,31 @@ bool addBill(Ledger& ledger, const Bill& bill, string& error);
 bool updateBill(Ledger& ledger, int id,
                 const Bill& replacement, string& error);
 bool removeBill(Ledger& ledger, int id);
+
+// 查询仅返回当前账本里记录的只读指针，增删改后须重新查询。
+enum QueryMode { ById = 1, ByKeyword, ByCategory, ByAmount, ByMonth, ByPayment };
+bool queryBills(const Ledger& ledger, QueryMode mode, const string& value,
+                const string& upper, vector<const Bill*>& rows, string& error,
+                bool quickSearch = false);
+
+// 金额按分累计。终端和图形页都从同一份统计结果取数。
+struct SpendingStats {
+    long long count = 0, total = 0, highest = 0;
+    map<string, long long> byCategory, byPayType;
+    vector<const Bill*> highestBills;
+    bool add(const Bill& bill);
+    long long average() const;
+};
+bool summarize(const Ledger& ledger, const string& month, SpendingStats& result);
+string ratioText(long long part, long long whole);
+
+enum class BudgetState { Unset, Normal, Warning, UsedUp, Over };
+struct BudgetResult {
+    BudgetState state;
+    long long remaining;
+    string usage;
+};
+BudgetResult evaluateBudget(long long spent, long long limit);
 
 // 排序只调整节点连接，顺序改变时返回 true。
 enum class SortField { Id = 1, Date, Amount };

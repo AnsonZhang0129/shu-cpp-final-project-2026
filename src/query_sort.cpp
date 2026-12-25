@@ -1,104 +1,83 @@
 #include "common.h"
 
+#include <algorithm>
+#include <cctype>
 #include <iostream>
 
 using namespace std;
 
-namespace {
-
-enum QueryMode { ById = 1, ByKeyword, ByCategory, ByAmount, ByMonth };
-
-// 编号唯一，找到一笔就可以返回。
-void queryById(const Ledger& ledger) {
-    string text;
-    while (readLine("查询编号（回车返回）：", text) && !text.empty()) {
-        int id;
-        if (!parseId(text, id)) {
-            cout << "编号必须是正整数。\n";
-            continue;
-        }
-        const Bill* bill = findBill(ledger, id);
-        if (bill) {
-            printBillHeader();
-            printBill(*bill);
-        } else {
-            cout << "未找到账单。\n";
-        }
-        return;
-    }
+// 原来的图形搜索框也能用小写字母找英文说明。
+static string lowerText(string text) {
+    for (char& c : text) c = tolower(static_cast<unsigned char>(c));
+    return text;
 }
 
-// 查询下限可以是 0，金额格式和精度沿用记账时的解析规则。
-bool readAmountBound(const string& prompt, long long& cents) {
-    string input;
-    if (!readLine(prompt, input) || input.empty()) return false;
-    if (!parseMoney(input, cents)) {
-        cout << "金额格式有误，请输入 0 至 99999999.99 元，最多两位小数。\n";
-        return false;
+// 每种条件只校验一次。范围查询的两个端点都以整数分参与比较。
+bool queryBills(const Ledger& ledger, QueryMode mode, const string& value,
+                const string& upper, vector<const Bill*>& rows, string& error,
+                bool quickSearch) {
+    rows.clear();
+    error.clear();
+    long long low = 0, high = 0;
+    if (mode == ById) {
+        int id;
+        if (!parseId(value, id)) {
+            error = "编号必须是正整数。";
+            return false;
+        }
+        const Bill* bill = findBill(ledger, id);
+        if (bill) rows.push_back(bill);
+        return true;
+    }
+    if (mode == ByCategory) {
+        if (find(categories.begin(), categories.end(), value) == categories.end())
+            error = "请选择有效的消费类别。";
+    } else if (mode == ByPayment) {
+        // 图形账本保留原先按支付方式筛选的功能。
+        if (find(payTypes.begin(), payTypes.end(), value) == payTypes.end())
+            error = "请选择有效的支付方式。";
+    } else if (mode == ByMonth) {
+        // 2026-1 也能匹配 11 月和 12 月的前缀，必须先校验完整年月。
+        if (!validMonth(value)) error = "月份无效，请按 YYYY-MM 输入。";
+    } else if (mode == ByAmount) {
+        if (!parseMoney(value, low) || !parseMoney(upper, high))
+            error = "金额格式有误，请输入 0 至 99999999.99 元，最多两位小数。";
+        else if (low > high) error = "最低金额不能大于最高金额。";
+    } else if (mode == ByKeyword) {
+        if (!validItem(value)) error = "请输入有效的关键词，不能全为空白。";
+    } else {
+        error = "查询方式无效。";
+    }
+    if (!error.empty()) return false;
+
+    const string keyword = quickSearch ? lowerText(value) : value;
+    for (const Node* p = ledger.head; p; p = p->next) {
+        const Bill& b = p->bill;
+        bool matches;
+        if (mode == ByCategory) {
+            matches = b.category == value;
+        } else if (mode == ByAmount) {
+            const long long cents = toCents(b.amount);
+            matches = low <= cents && cents <= high;
+        } else if (mode == ByPayment) {
+            matches = b.payType == value;
+        } else if (mode == ByMonth) {
+            matches = b.date.substr(0, 7) == value;
+        } else {
+            const string& item = quickSearch ? lowerText(b.item) : b.item;
+            matches = item.find(keyword) != string::npos;
+            if (quickSearch) {
+                // 同一个输入框也接受类别、支付方式和日期的部分文字。
+                matches = matches || b.category.find(value) != string::npos ||
+                    b.payType.find(value) != string::npos || b.date.find(value) != string::npos;
+            }
+        }
+        if (matches) rows.push_back(&b);
     }
     return true;
 }
 
-// 先读取查询条件，再按原顺序显示所有命中的账单。
-void queryByCondition(const Ledger& ledger, int mode) {
-    string text;
-    long long lower = 0, upper = 0;
-    if (mode == ByCategory) {
-        if (!readCategory(text)) return;
-    } else if (mode == ByAmount) {
-        if (!readAmountBound("最低金额（元，含，回车返回）：", lower) ||
-            !readAmountBound("最高金额（元，含，回车返回）：", upper)) {
-            return;
-        }
-        if (lower > upper) {
-            cout << "最低金额不能大于最高金额。\n";
-            return;
-        }
-    } else if (mode == ByMonth) {
-        if (!readLine("查询月份（YYYY-MM，回车返回）：", text) || text.empty()) {
-            return;
-        }
-        // “2026-1”同时是 11 月和 12 月的前缀，必须先校验完整年月。
-        if (!validMonth(text)) {
-            cout << "月份无效，请按 YYYY-MM 输入。\n";
-            return;
-        }
-    } else {
-        if (!readLine("消费说明关键词（回车返回）：", text) || text.empty()) {
-            return;
-        }
-        if (!validItem(text)) {
-            cout << "请输入有效的关键词，不能全为空白。\n";
-            return;
-        }
-    }
-
-    size_t count = 0;
-    for (const Node* p = ledger.head; p != nullptr; p = p->next) {
-        bool matches;
-        if (mode == ByCategory) {
-            matches = (p->bill.category == text);
-        } else if (mode == ByAmount) {
-            // 两个端点和账单都用整数分比较，允许上下限相等。
-            const long long cents = toCents(p->bill.amount);
-            matches = (lower <= cents && cents <= upper);
-        } else if (mode == ByMonth) {
-            matches = (p->bill.date.substr(0, 7) == text);
-        } else {
-            matches = (p->bill.item.find(text) != string::npos);
-        }
-        if (matches) {
-            if (count == 0) printBillHeader();
-            printBill(p->bill);
-            ++count;
-        }
-    }
-    if (count == 0) {
-        cout << "未找到账单。\n";
-    } else {
-        cout << "共找到 " << count << " 笔账单。\n";
-    }
-}
+namespace {
 
 // 降序时交换比较双方。字段相等时两个方向都返回 false，保留原有顺序。
 bool comesBefore(const Bill& left, const Bill& right, SortField field, bool ascending) {
@@ -112,18 +91,39 @@ bool comesBefore(const Bill& left, const Bill& right, SortField field, bool asce
 
 }  // namespace
 
+// 终端只处理交互。图形页可以直接传入条件，无需模拟键盘输入。
 void queryMenu(const Ledger& ledger) {
     int mode;
     if (!readChoice("查询方式：1 编号、2 说明关键词、3 类别、4 金额区间、5 月份、0 返回：",
-                    0, ByMonth, mode)
-        || mode == 0) {
+                    0, ByMonth, mode) || mode == 0) return;
+    string value, upper, error;
+    vector<const Bill*> rows;
+    do {
+        if (mode == ByCategory) {
+            if (!readCategory(value)) return;
+        } else if (mode == ByAmount) {
+            if (!readLine("最低金额（元，含，回车返回）：", value) || value.empty()) return;
+            long long cents;
+            // 下限不合法时立即提示，不再读取上限。
+            if (parseMoney(value, cents) &&
+                (!readLine("最高金额（元，含，回车返回）：", upper) || upper.empty())) return;
+        } else {
+            const char* prompt = mode == ById ? "查询编号（回车返回）：" :
+                mode == ByMonth ? "查询月份（YYYY-MM，回车返回）：" : "消费说明关键词（回车返回）：";
+            if (!readLine(prompt, value) || value.empty()) return;
+        }
+        if (queryBills(ledger, static_cast<QueryMode>(mode), value, upper, rows, error)) break;
+        cout << error << '\n';
+        if (mode != ById) return;
+    } while (true);
+
+    if (rows.empty()) {
+        cout << "未找到账单。\n";
         return;
     }
-    if (mode == ById) {
-        queryById(ledger);
-    } else {
-        queryByCondition(ledger, mode);
-    }
+    printBillHeader();
+    for (const Bill* bill : rows) printBill(*bill);
+    if (mode != ById) cout << "共找到 " << rows.size() << " 笔账单。\n";
 }
 
 bool sortBills(Ledger& ledger, SortField field, bool ascending) {

@@ -448,13 +448,13 @@ function sync(){
    $(s).setAttribute('aria-label',s==='.prev'?'上月':'下月');$(s).textContent=a[k]?a[k].slice(5)+'月':'—';$(s).disabled=!a[k]
  }
  updateKnob()
- gauge(+m.limit,m.used,m.status==='已超支')
+ gauge(+m.limit>0,m.used,m.status==='已超支')
  $('.chassis').classList.toggle('dirty',dirty)
 }
-function gauge(limit,used,over){
+function gauge(hasBudget,used,over){
  $('.hand').style.transform=`rotate(${over?-134:-120+Math.max(0,10000-used)*.024}deg)`
- $('.hand').style.opacity=limit?'1':'.16'
- $('#pr').textContent=!limit?'—':over?'OVER':percent(10000-used)
+ $('.hand').style.opacity=hasBudget?'1':'.16'
+ $('#pr').textContent=!hasBudget?'—':over?'OVER':percent(10000-used)
 }
 function setPreviewMark(used,over){
  const mark=$('#previewMark')
@@ -463,67 +463,6 @@ function setPreviewMark(used,over){
  mark.removeAttribute('hidden')
  mark.classList.toggle('over',!!over)
  mark.style.transform=`rotate(${over?-134:-120+Math.max(0,10000-used)*.024}deg)`
-}
-function parseCents(raw){
- if(typeof raw!=='string'||!/^\d+(?:\.\d{1,2})?$/.test(raw))return null
- const [w,f='']=raw.split('.')
- const whole=Number(w)
- if(!Number.isSafeInteger(whole)||whole>99999999)return null
- const frac=f.length===1?Number(f)*10:f.length===2?Number(f):0
- const cents=whole*100+frac
- return cents>0?cents:null
-}
-function strToCents(s){
- if(!s)return 0
- const neg=String(s).startsWith('-')
- const [w,f='00']=(neg?String(s).slice(1):String(s)).split('.')
- const c=Number(w)*100+Number(f.padEnd(2,'0').slice(0,2))
- return neg?-c:c
-}
-function daysInMonth(y,m){
- const leap=y%400===0||(y%4===0&&y%100!==0)
- return [31,28+(leap?1:0),31,30,31,30,31,31,30,31,30,31][m-1]
-}
-function validDateStr(d){
- if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false
- const y=+d.slice(0,4),m=+d.slice(5,7),day=+d.slice(8,10)
- return y>=1&&m>=1&&m<=12&&day>=1&&day<=daysInMonth(y,m)
-}
-function calcPreview(dateStr,amountStr,editBill){
- if(!validDateStr(dateStr))return {kind:'badDate'}
- const ym=dateStr.slice(0,7),baseYm=db.date.slice(0,7)
- const y=+ym.slice(0,4),mo=+ym.slice(5,7)
- const snap=db.months[ym]
- const daysCount=snap?snap.days:daysInMonth(y,mo)
- const doneCount=ym<baseYm?daysCount:ym===baseYm?Number(db.date.slice(8))-1:0
- const remDays=daysCount-doneCount
- const limit=snap?strToCents(snap.limit):0
- const oldTotal=snap?strToCents(snap.total):0
- const oldRem=limit-oldTotal
- const oldDaily=(limit>0&&remDays>0&&oldRem>=0)?Math.floor(oldRem/remDays):null
- const isFuture=dateStr>db.date
- const isEmptyMonth=!snap||snap.rows.length===0
- const isCrossMonth=!!editBill&&ym!==editBill.date.slice(0,7)
- const raw=typeof amountStr==='string'?amountStr:''
- if(raw===''){
-   return {kind:'idle',ym,baseYm,daysCount,remDays,limit,oldTotal,oldRem,oldDaily,isFuture,isEmptyMonth,isCrossMonth}
- }
- const cents=parseCents(raw)
- if(cents===null)return {kind:'invalid',ym,isFuture,isCrossMonth}
- const sameMonth=!!editBill&&!isCrossMonth
- const origCents=editBill?strToCents(editBill.amount):0
- const newTotal=sameMonth?oldTotal-origCents+cents:oldTotal+cents
- const newRem=limit-newTotal
- const newDaily=(limit>0&&remDays>0&&newRem>=0)?Math.floor(newRem/remDays):null
- const deltaDaily=(oldDaily!==null&&newDaily!==null)?newDaily-oldDaily:null
- const unchanged=sameMonth&&cents===origCents
- const ratioPct=v=>limit?Math.floor((v*10000+Math.floor(limit/2))/limit):0
- return {
-   kind:'ok',ym,baseYm,daysCount,remDays,limit,oldTotal,newTotal,oldRem,newRem,
-   oldDaily,newDaily,deltaDaily,cents,origCents,sameMonth,isCrossMonth,unchanged,
-   isFuture,isEmptyMonth,oldUsed:ratioPct(oldTotal),newUsed:ratioPct(newTotal),
-   warn80:limit>0&&newRem>0&&newTotal*5>limit*4
- }
 }
 // 机械音只用短促的滤波噪声。默认开启，首次操作时再初始化音频。
 let audio=null,noise=null,soundOn=true,motor=null
@@ -596,12 +535,9 @@ function statistics(){
 }
 function replay(start=1){
  const m=M()
- let total=0
- days=Array.from({length:m.days},(_,i)=>{
-   const sum=m.cats.reduce((n,c)=>n+c[3][i],0)
-   total+=sum
+ days=m.timeline.map(([sum,total,remaining,used],i)=>{
    const date=month+'-'+String(i+1).padStart(2,'0')
-   return {date,sum,total,future:date>db.date,items:[]}
+   return {date,sum,total,remaining,used,future:date>db.date,items:[]}
  })
  for(const b of m.rows)days[Number(b.date.slice(-2))-1].items.push(b)
  const peak=Math.max(1,...days.map(d=>d.sum))
@@ -626,11 +562,11 @@ function replay(start=1){
 }
 function seek(n){
  day=bound(n,1,days.length)
- const d=days[day-1],limit=Math.round(Number(M().limit)*100)
+ const d=days[day-1]
  $('#atDay').textContent=d.date.slice(5)+(d.future?' · 未来记录':d.date===db.date?' · 基准日':'')
  $('#today').textContent='当日 ¥'+yuan(d.sum)+' / '+d.items.length+' 笔'
  $('#spent').textContent='累计 ¥'+yuan(d.total)
- $('#left').textContent=limit?(d.total>limit?'超支':'剩余')+' ¥'+yuan(Math.abs(limit-d.total)):'未设预算'
+ $('#left').textContent=d.remaining===null?'未设预算':(d.remaining<0?'超支':'剩余')+' ¥'+yuan(Math.abs(d.remaining))
  $('#dailyItems').textContent=d.items.map(b=>b.item+' ¥'+money(b.amount)).join('　')||'当日无记录'
  $('#dailyItems').scrollTop=0
  $$('#strip button').forEach((b,i)=>b.setAttribute('aria-current',String(i===day-1)))
@@ -641,7 +577,7 @@ function seek(n){
    $(s).setAttribute('aria-label',s==='.prev'?'前一天':'后一天')
  }
  updateKnob()
- gauge(limit,limit?Math.round(10000*d.total/limit):0,d.total>limit)
+ gauge(d.remaining!==null,d.used,d.remaining<0)
 }
 
 const dial=$('.wheel'),mouth=$('.mouth'),stub=$('.stub'),again=$('#printAgain')
@@ -1045,7 +981,7 @@ function tryPrinter(single=null){
  if(!single&&lastJob&&lastJob.b.date.slice(0,7)===month&&lastJob.rev===db.rev){
    printTicket({...lastJob,title:'暂存凭条重印 · 未存盘'});return
  }
- const m=M(),b=single||m.rows.at(-1)
+ const m=single?db.months[single.date.slice(0,7)]:M(),b=single||m.rows.at(-1)
  if(!b){note('暂无可试打记录','请先在本月记一笔。');return}
  printTicket({b,m,title:'试打 · 账单详情',summary:`本月已记 ¥${m.total}（${m.rows.length} 笔）`,impact:'<div class="noteLine">仅供查看 · 不会新增记录</div>'})
 }
@@ -1098,18 +1034,40 @@ function detail(b){
  screen('detail',`#${b.id}  /  ${b.date}`,`<div class="note">${esc(b.item)}<br>${b.cat} · ${b.pay}${b.date>db.date?' <span class="preTag">预记</span> 未来日期记录':''}</div>
  <b class="readout">¥${money(b.amount)}</b><div class="command">${btn('1','返回列表')}${btn('paper'+b.id,'打印凭条','action')}${live?btn('edit'+b.id,'修改')+btn('del'+b.id,'删除'):''}</div>`)
 }
+// 浏览时只用 C++ 给出的显示顺序。重排后直接显示新链表，不能再倒过来。
+let showChain=false
+function orderedRows(ids){
+ const index=new Map(all().map(b=>[b.id,b]))
+ return ids.map(id=>index.get(id))
+}
 function browse(act){
- let a=[...M().rows].reverse()
- if(act==='6')order=(order+1)%3
- if(order===1)a.sort((x,y)=>y.date.localeCompare(x.date))
- if(order===2)a.sort((x,y)=>Number(y.amount)-Number(x.amount))
+ if(act==='6'){order=(order+1)%3;showChain=false}
+ const m=M()
+ const a=order===1?orderedRows(m.byDate):order===2?orderedRows(m.byAmount):[...m.rows]
+ if(!order&&!showChain)a.reverse()
  const chainSort=live&&(act==='6'||act==='1')?btn('sortChain','重排链表 ↑'):''
  screen('list',({'3':'选择要修改的记录','4':'选择要删除的记录','5':'查询本月账单'})[act]||`${month} / 明细`,`
  <div id="browseBar"><input id="search" placeholder="编号、说明、类别或支付方式" aria-label="筛选本月记录">${btn('6',['录入↓','日期↓','金额↓'][order])}${chainSort}</div>
  <div id="rows" data-act="${act}">${list(a)}</div>`)
- $('#search').oninput=e=>{
- const q=e.target.value.trim().toLowerCase()
- $('#rows').innerHTML=list(a.filter(b=>!q||(/^\d+$/.test(q)?b.id==q:[b.item,b.cat,b.pay,b.date].some(v=>v.toLowerCase().includes(q)))))
+ const input=$('#search'),rows=$('#rows')
+ let version=0
+ input.oninput=async e=>{
+   const key=++version,q=input.value.trim()
+   if(e.isComposing)return
+   if(!q){rows.innerHTML=list(a);return}
+   if(!live){
+     // 导出的离线快照不能调用本机程序，只保留原有的本月快筛。
+     const text=q.toLowerCase()
+     rows.innerHTML=list(a.filter(b=>/^\d+$/.test(q)?b.id==q:[b.item,b.cat,b.pay,b.date].some(v=>v.toLowerCase().includes(text))))
+     return
+   }
+   try{
+     const result=await request(['query',month,q,showChain?'chain':order])
+     if(key!==version||!input.isConnected)return
+     rows.innerHTML=list(orderedRows(result.ids))
+   }catch(error){
+     if(key===version&&input.isConnected)rows.textContent=error.message
+   }
  }
  if(act==='5')$('#search').focus()
 }
@@ -1130,16 +1088,14 @@ function renderPreview(pv){
  const preBadge=pv.isFuture?'<span class="preTag">预记</span>':''
  const monthTag=pv.ym&&(pv.isCrossMonth||pv.ym!==month)?`<span>目标 ${pv.ym}</span>`:''
  const dayTag=pv.remDays>0?(pv.ym===pv.baseYm?`含今天 ${pv.remDays} 天`:`整月 ${pv.remDays} 天`):''
- const scaleBar=(baseCents,newCents,limit,over,oldUsed,newUsed)=>{
+ const scaleBar=(baseCents,newCents,limit,over,oldUsage,newUsed)=>{
    if(!limit)return ''
    const pctOf=c=>Math.min(100,Math.max(0,c*100/limit))
    const lower=Math.min(baseCents,newCents),higher=Math.max(baseCents,newCents)
    const bW=pctOf(lower),dW=Math.max(0,pctOf(higher)-bW)
    const segClass=newCents<baseCents?'pvSave':'pvAdd'
-   const newPctText=over&&newUsed===10000?'>100%':!over&&newCents<limit&&newUsed===10000?'<100%':
-     newCents*5>limit*4&&newUsed===8000?'>80%':percent(newUsed)
-   const ticks=oldUsed===undefined?'':
-     `<div class="pvTicks"><span>消耗 ${percent(oldUsed)} → ${newPctText}</span><span>80% 线</span><b>${over?'OVER':'余量 '+percent(Math.max(0,10000-newUsed))}</b></div>`
+   const ticks=oldUsage===undefined?'':
+     `<div class="pvTicks"><span>消耗 ${oldUsage} → ${pv.newUsage.replace('略高于 ','&gt;').replace('略低于 ','&lt;')}</span><span>80% 线</span><b>${over?'OVER':'余量 '+percent(Math.max(0,10000-newUsed))}</b></div>`
    return `<div class="pvScale${over?' over':''}" aria-hidden="true"><i class="pvBase" style="width:${bW.toFixed(2)}%"></i><i class="${segClass}" style="width:${dW.toFixed(2)}%"></i><em class="pvMark80"></em></div>${ticks}`
  }
  let cls='preview idle',html=''
@@ -1184,20 +1140,20 @@ function renderPreview(pv){
      const state=pv.newRem<0?`预计超支 ¥${yuan(-pv.newRem)}`:pv.newRem===0?'预算刚好用完':`预计月余 ¥${yuan(pv.newRem)}`
      html=`<div class="pvRow"><span class="pvMain">${pv.ym} 已结束 · 无剩余日均</span><span class="pvDelta">${state}</span></div>`+
        `<div class="pvRow"><span class="pvSub">预计合计 ¥${yuan(pv.newTotal)} · 预算 ¥${yuan(pv.limit)}</span><span class="pvMeta">${pv.warn80?'<span class="warnTag">超80%</span>':''}${preBadge}</span></div>`+
-       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,pv.newRem<0,pv.oldUsed,pv.newUsed)
-   }else if(pv.newRem<0){
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,pv.newRem<0,pv.oldUsage,pv.newUsed)
+   }else if(pv.state==='已超支'){
      setPreviewMark(sameDialMonth?pv.newUsed:null,true)
      cls='preview over'
      html=`<div class="pvRow"><span class="pvMain">预计超支 ¥${yuan(-pv.newRem)}</span><span class="pvDelta">超出月度预算</span></div>`+
        `<div class="pvRow"><span class="pvSub">预计合计 ¥${yuan(pv.newTotal)} · 预算 ¥${yuan(pv.limit)}</span><span class="pvMeta">${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
-       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,true,pv.oldUsed,pv.newUsed)
-   }else if(pv.newRem===0){
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,true,pv.oldUsage,pv.newUsed)
+   }else if(pv.state==='已用完'){
      setPreviewMark(sameDialMonth?pv.newUsed:null,false)
      cls='preview warn'
      const dailyNote=pv.oldDaily!==null?`日均 ¥${yuan(pv.oldDaily)} → ¥0.00`:'日均 ¥0.00'
      html=`<div class="pvRow"><span class="pvMain">预算刚好用完</span><span class="pvDelta">${dailyNote}</span></div>`+
        `<div class="pvRow"><span class="pvSub">预计月余 ¥0.00 · 合计 ¥${yuan(pv.newTotal)}</span><span class="pvMeta">${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
-       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,false,pv.oldUsed,pv.newUsed)
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,false,pv.oldUsage,pv.newUsed)
    }else{
      setPreviewMark(sameDialMonth?pv.newUsed:null,false)
      const lowered=pv.newTotal<pv.oldTotal
@@ -1208,7 +1164,7 @@ function renderPreview(pv){
        `恢复至预算内 · 日均 ¥${yuan(pv.newDaily)} / 天`
      html=`<div class="pvRow"><span class="pvMain">${mainText}</span><span class="pvDelta">${dSign}</span></div>`+
        `<div class="pvRow"><span class="pvSub">预计月余 ¥${yuan(pv.newRem)} · 合计 ¥${yuan(pv.newTotal)}</span><span class="pvMeta">${pv.warn80?'<span class="warnTag">超80%</span>':''}${monthTag}${preBadge}<span>${dayTag}</span></span></div>`+
-       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,false,pv.oldUsed,pv.newUsed)
+       scaleBar(pv.oldTotal,pv.newTotal,pv.limit,false,pv.oldUsage,pv.newUsed)
    }
  }
  box.className=cls
@@ -1224,7 +1180,24 @@ function form(b){
  <section id="preview" class="preview idle" aria-live="polite"></section>
  <div class="error" role="alert"></div><div class="command">${btn('home','取消')}<button class="action">${b?'确认修改':'确认新增'} ↵</button></div></form>`)
  const entry=$('#entry')
- const refreshPreview=()=>renderPreview(calcPreview(entry.elements.date.value,entry.elements.amount.value,b))
+ let version=0,pending
+ const refreshPreview=()=>{
+   clearTimeout(pending)
+   const key=++version
+   const date=entry.elements.date.value,amount=entry.elements.amount.value
+   pending=setTimeout(async()=>{
+     if(!entry.isConnected||busy)return
+     try{
+       const pv=await request(['preview',date,amount,b?.id||0])
+       if(entry.isConnected&&key===version)renderPreview(pv)
+     }catch(error){
+       if(!entry.isConnected||key!==version)return
+       setPreviewMark(null)
+       $('#preview').textContent=error.message
+     }
+   },70)
+ }
+
  entry.oninput=()=>{ $('.error').textContent=''; refreshPreview() }
  entry.onchange=refreshPreview
  refreshPreview()
@@ -1250,15 +1223,21 @@ function form(b){
  }
  $(b?'#entry input[name=amount]':'#entry input[name=item]').focus()
 }
+// 查询和试算只读取结果。只有改变账本的命令才用 send 替换页面数据。
+async function request(fields){
+ if(!live)throw Error('请打开本机程序。')
+ if(fields.some(x=>/[\r\n\t]/.test(String(x))))throw Error('内容含无效字符。')
+ const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:[db.rev,...fields].join('\t')})
+ if(!res.ok)throw Error(await res.text())
+ return res.json()
+}
 async function send(fields){
  if(!live||busy)return false
  busy=true
  try{
-  if(fields.some(x=>/[\r\n\t]/.test(String(x))))throw Error('内容含无效字符。')
-  const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:[db.rev,...fields].join('\t')})
-  if(!res.ok)throw Error(await res.text())
   const before=db.chain,prevRev=db.rev
-  db=await res.json()
+  db=await request(fields)
+
   if(db.rev!==prevRev)dirty=true
   if(fields[0]==='add'||fields[0]==='delete'){
     lastChange={before,after:db.chain,add:fields[0]==='add',id:+fields[1]}
@@ -1295,7 +1274,7 @@ function receipt(b,old){
 }
 function showReport(){
  pauseDays();pauseTrace()
- const m=M(),a=[...m.rows].sort((a,b)=>a.date.localeCompare(b.date))
+ const m=M(),a=orderedRows(m.byDate).reverse()
  $('#download').hidden=!live
  $('article').innerHTML=`<h2>MARGIN MF-01 · 余量</h2><div class="pair"><p>${month} 月度对账单 · ${a.length} 笔</p><span>基准 ${db.date} · 演示快照</span></div>
  <h1>¥${money(m.total)}</h1>
@@ -1323,7 +1302,7 @@ async function action(k){
    const prevRev=db.rev
    if(await send(['sort','amount'])){
      const changed=db.rev!==prevRev
-     order=0
+     order=0;showChain=true
      note('单链表 · 金额升序',changed?'已调用组内 sortByAmount() 按金额升序重排单链表，同价账单保留原相对顺序。':'单链表已按金额升序排列，节点顺序未变。',btn('1','查看列表')+btn('L','查看链表顺序','action'))
    }
    return

@@ -1,9 +1,25 @@
+#ifdef _WIN32
 #define NOMINMAX
 #define _WIN32_WINNT 0x0601
 #include <winsock2.h>
 #include <windows.h>
 #include <wincrypt.h>
 #include <shellapi.h>
+#else
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <cstdlib>
+#include <chrono>
+#include <sys/wait.h>
+typedef int SOCKET;
+const int INVALID_SOCKET = -1;
+void closesocket(SOCKET fd) { close(fd); }
+unsigned long GetTickCount() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+#endif
 #include <iostream>
 #include <sstream>
 #include <cstdio>
@@ -13,14 +29,18 @@
 // 仅用于本机图形原型。账本和课程文件路径均不通过网络暴露。
 namespace {
 string token() {
+    unsigned char bytes[20];
+#ifdef _WIN32
     HCRYPTPROV provider=0;
-    BYTE bytes[20];
     if(!CryptAcquireContextA(&provider,NULL,NULL,PROV_RSA_FULL,CRYPT_VERIFYCONTEXT)) return "";
     BOOL ok=CryptGenRandom(provider,sizeof(bytes),bytes);
     CryptReleaseContext(provider,0);
     if(!ok) return "";
+#else
+    arc4random_buf(bytes, sizeof(bytes));
+#endif
     string result,hex="0123456789abcdef";
-    for(BYTE b:bytes) { result+=hex[b/16]; result+=hex[b%16]; }
+    for(unsigned char b:bytes) { result+=hex[b/16]; result+=hex[b%16]; }
     return result;
 }
 void reply(SOCKET c,string type,const string& body,int code=200) {
@@ -40,7 +60,14 @@ void reply(SOCKET c,string type,const string& body,int code=200) {
 bool handle(SOCKET c,Panel& p,const string& host,const string& base) {
     string req;
     char buf[4096];
-    DWORD start=GetTickCount(),timeout=1200;
+    const auto start = GetTickCount();
+#ifdef _WIN32
+    DWORD timeout=1200;
+#else
+    timeval timeout={1,200000};
+    int on=1;
+    setsockopt(c,SOL_SOCKET,SO_NOSIGPIPE,&on,sizeof(on));
+#endif
     setsockopt(c,SOL_SOCKET,SO_RCVTIMEO,(char*)&timeout,sizeof(timeout));
     setsockopt(c,SOL_SOCKET,SO_SNDTIMEO,(char*)&timeout,sizeof(timeout));
     while(req.find("\r\n\r\n")==string::npos) {
@@ -85,12 +112,14 @@ bool handle(SOCKET c,Panel& p,const string& host,const string& base) {
     }
     string body=req.substr(end,len);
     if(body=="quit") {reply(c,"text/plain","OK");return false;}
-    string error=p.command(body);
-    if(error.empty()) reply(c,"application/json",p.data());
+    string result;
+    string error=p.command(body, &result);
+    if(error.empty()) reply(c,"application/json",result.empty()?p.data():result);
     else reply(c,"text/plain",error,400);
     return true;
 }
 void windowFor(const string& url) {
+#ifdef _WIN32
     // 优先打开独立窗口。其他安装路径直接使用用户设置的默认浏览器。
     const char* browsers[]={
         "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -102,6 +131,14 @@ void windowFor(const string& url) {
            (INT_PTR)ShellExecuteA(NULL,"open",browser,args.c_str(),NULL,SW_SHOWNORMAL)>32) return;
     }
     ShellExecuteA(NULL,"open",url.c_str(),NULL,NULL,SW_SHOWNORMAL);
+#else
+    const pid_t pid = fork();
+    if (pid == 0) {
+        execl("/usr/bin/open", "open", url.c_str(), (char*)nullptr);
+        _exit(1);
+    }
+    if (pid > 0) waitpid(pid, nullptr, 0);
+#endif
 }
 int serve(Panel& p,bool launch) {
     string secret=token();
@@ -111,8 +148,12 @@ int serve(Panel& p,bool launch) {
     sockaddr_in addr={};
     addr.sin_family=AF_INET;
     addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+#ifdef _WIN32
     int size=sizeof(addr);
-    if(bind(server,(sockaddr*)&addr,size)!=0 || listen(server,8)!=0 ||
+#else
+    socklen_t size=sizeof(addr);
+#endif
+    if(::bind(server,(sockaddr*)&addr,size)!=0 || listen(server,8)!=0 ||
        getsockname(server,(sockaddr*)&addr,&size)!=0) {closesocket(server);return 4;}
     ostringstream host;
     host << "127.0.0.1:" << ntohs(addr.sin_port);
@@ -131,21 +172,29 @@ int serve(Panel& p,bool launch) {
 }
 }
 int main(int argc,char** argv) {
+#ifdef _WIN32
     UINT in=GetConsoleCP(),out=GetConsoleOutputCP();
     if(in) SetConsoleCP(CP_UTF8);
     if(out) SetConsoleOutputCP(CP_UTF8);
+#endif
     Panel panel;
     int result=0;
     string mode=argc>1?argv[1]:"";
     if(mode=="--terminal") panel.terminal();
     else if(mode=="--preview") cout << panel.page(false);
     else {
+#ifdef _WIN32
         WSADATA w;
         if(WSAStartup(MAKEWORD(2,2),&w)!=0) result=1;
         else { result=serve(panel,mode!="--test"); WSACleanup(); }
+#else
+        result=serve(panel,mode!="--test");
+#endif
     }
     cout.flush();
+#ifdef _WIN32
     if(in) SetConsoleCP(in);
     if(out) SetConsoleOutputCP(out);
+#endif
     return result;
 }

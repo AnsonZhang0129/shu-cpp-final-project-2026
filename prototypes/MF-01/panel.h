@@ -12,6 +12,6 @@ struct Panel {
     Panel();
     string page(bool live, const string& onlyMonth="") const;
     string data(const string& onlyMonth="") const;
-    string command(const string& input);
+    string command(const string& input, string* result = nullptr);
     void terminal();
 };
