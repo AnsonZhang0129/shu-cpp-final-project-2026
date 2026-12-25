@@ -166,29 +166,59 @@ class MainMenuTest(unittest.TestCase):
         self.assertEqual(out.count("食堂午饭"), 1)
         self.assertIn("临时账本未保存", self.run_menu(lunch + ["5", "5"], status=1))
 
-    def test_sort_amount_sample(self):
+    def test_sort_sample_all_orders(self):
         sample = Path(__file__).resolve().parents[1] / "data" / "data.txt"
         bills = []
         for row in sample.read_text(encoding="utf-8").splitlines():
             bills.extend(["2"] + row.split("\t"))
-        out = self.run_menu(bills + ["6", "1", "0", "1"])
-        expected = [8, 2, 6, 9, 7, 1, 4, 5, 3, 10]
-        self.assertEqual(bill_ids(out), expected + expected)
+        cases = [
+            ("1", "1", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+            ("1", "2", [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]),
+            ("2", "1", [7, 8, 2, 3, 1, 4, 5, 6, 10, 9]),
+            ("2", "2", [9, 10, 6, 5, 1, 4, 3, 2, 8, 7]),
+            ("3", "1", [8, 2, 6, 9, 7, 1, 4, 5, 3, 10]),
+            ("3", "2", [3, 10, 5, 1, 4, 7, 9, 6, 2, 8]),
+        ]
+        for field, direction, expected in cases:
+            with self.subTest(field=field, direction=direction):
+                out = self.run_menu(bills + ["6", field, direction, "1", "0", "1"])
+                self.assertEqual(bill_ids(out), expected + expected)
 
     def test_sort_amount_stable_and_append(self):
         # 先录入 4 号再录入同价的 1 号，让原尾节点 9 号排到最前。
         bills = add + dinner + lunch + breakfast
         subway = ["2", "2", "2026-12-01", "交通", "地铁通勤", "4.00", "微信"]
-        out = self.run_menu(bills + ["6", "6"] + subway + ["1", "0", "1"])
+        out = self.run_menu(bills + ["6", "3", "1"] * 2 + subway + ["1", "0", "1"])
         expected = [9, 4, 1, 11]
         self.assertEqual(bill_ids(out), expected + expected + expected + [2])
         self.assertEqual(out.count("顺序未变"), 1)
 
     def test_sort_amount_empty_and_single(self):
-        out = self.run_menu(["6"] + lunch + ["6", "0", "1"])
+        out = self.run_menu(["6", "3", "1"] + lunch + ["6", "3", "1", "0", "1"])
         self.assertIn("账本为空", out)
         self.assertIn("顺序未变", out)
         self.assertEqual(bill_ids(out), [1])
+
+    def test_sort_switch_fields(self):
+        # 先让 4 号排在 1 号前，再按日期和金额降序，同日、同价时保留这个顺序。
+        bills = lunch + dinner + breakfast + add
+        out = self.run_menu(bills + ["6", "1", "2", "6", "2", "2", "6", "3", "2", "0", "1"])
+        self.assertEqual(bill_ids(out), [11, 9, 4, 1] + [9, 11, 4, 1] + [11, 4, 1, 9])
+
+    def test_sort_cancel_and_retry(self):
+        bills = dinner + breakfast + lunch
+        out = self.run_menu(bills + ["6", "0", "6", "2", "0", "1",
+                                     "6", "4", "1", "3", "1", "0", "1"])
+        self.assertEqual(bill_ids(out), [4, 9, 1] + [1, 4, 9])
+        self.assertIn("请输入 0 到 3 之间的整数", out)
+        self.assertIn("请输入 0 到 2 之间的整数", out)
+
+    def test_sort_end_of_input(self):
+        for choices in [["6"], ["6", "2"]]:
+            with self.subTest(choices=choices):
+                out = self.run_menu(dinner + lunch + choices, status=1)
+                self.assertIn("临时账本未保存", out)
+                self.assertEqual(bill_ids(out), [])
 
     def test_edit_and_delete(self):
         out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",

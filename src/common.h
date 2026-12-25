@@ -44,7 +44,11 @@ bool addBill(Ledger& ledger, const Bill& bill, string& error);
 bool updateBill(Ledger& ledger, int id,
                 const Bill& replacement, string& error);
 bool removeBill(Ledger& ledger, int id);
-bool sortByAmount(Ledger& ledger);  // 按金额升序，顺序改变时返回 true
+
+// 排序只调整节点连接，顺序改变时返回 true。
+enum class SortField { Id = 1, Date, Amount };
+bool sortBills(Ledger& ledger, SortField field, bool ascending);
+bool sortByAmount(Ledger& ledger);  // MF-01 原型使用的金额升序入口
 
 // 类别与支付方式清单
 extern const vector<string> categories;
@@ -76,6 +80,7 @@ bool addMenu(Ledger& ledger);
 bool editMenu(Ledger& ledger);
 bool deleteMenu(Ledger& ledger);
 void queryMenu(const Ledger& ledger);
+bool sortMenu(Ledger& ledger);
 void statsMenu(const Ledger& ledger);
 void budgetMenu(const Ledger& ledger);
 

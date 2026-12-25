@@ -100,6 +100,16 @@ void queryByCondition(const Ledger& ledger, int mode) {
     }
 }
 
+// 降序时交换比较双方。字段相等时两个方向都返回 false，保留原有顺序。
+bool comesBefore(const Bill& left, const Bill& right, SortField field, bool ascending) {
+    const Bill& a = ascending ? left : right;
+    const Bill& b = ascending ? right : left;
+    if (field == SortField::Id) return a.id < b.id;
+    // 日期已校验为固定宽度的 YYYY-MM-DD，按字符串比较即可。
+    if (field == SortField::Date) return a.date < b.date;
+    return toCents(a.amount) < toCents(b.amount);
+}
+
 }  // namespace
 
 void queryMenu(const Ledger& ledger) {
@@ -116,7 +126,7 @@ void queryMenu(const Ledger& ledger) {
     }
 }
 
-bool sortByAmount(Ledger& ledger) {
+bool sortBills(Ledger& ledger, SortField field, bool ascending) {
     if (!ledger.head) return false;
 
     // 从首节点到 sortedTail 已经有序，逐次处理它后面的一笔。
@@ -126,16 +136,16 @@ bool sortByAmount(Ledger& ledger) {
     bool changed = false;
     while (sortedTail->next) {
         Node* current = sortedTail->next;
-        const long long cents = toCents(current->bill.amount);
-        if (toCents(sortedTail->bill.amount) <= cents) {
+        if (!comesBefore(current->bill, sortedTail->bill, field, ascending)) {
             sortedTail = current;
             continue;
         }
 
-        // 摘下当前节点，跳过前面所有同价账单，再插到第一笔更贵的账单前。
+        // 摘下当前节点，跳过相等项，插在第一笔应排在它后面的账单前。
         sortedTail->next = current->next;
         Node* previous = &dummy;
-        while (previous->next && toCents(previous->next->bill.amount) <= cents) {
+        while (previous->next &&
+               !comesBefore(current->bill, previous->next->bill, field, ascending)) {
             previous = previous->next;
         }
         current->next = previous->next;
@@ -144,5 +154,33 @@ bool sortByAmount(Ledger& ledger) {
     }
     ledger.head = dummy.next;
     ledger.tail = sortedTail;
+    return changed;
+}
+
+bool sortByAmount(Ledger& ledger) {
+    return sortBills(ledger, SortField::Amount, true);
+}
+
+bool sortMenu(Ledger& ledger) {
+    int field, direction;
+    if (!readChoice("排序字段：1 编号、2 日期、3 金额、0 返回：", 0, 3, field)
+        || field == 0) {
+        return false;
+    }
+    if (!readChoice("排序方向：1 升序、2 降序、0 返回：", 0, 2, direction)
+        || direction == 0) {
+        return false;
+    }
+    if (!ledger.head) {
+        cout << "账本为空，无需排序。\n";
+        return false;
+    }
+
+    const bool ascending = direction == 1;
+    const bool changed = sortBills(ledger, static_cast<SortField>(field), ascending);
+    const char* names[] = {"", "编号", "日期", "金额"};
+    cout << "已按" << names[field] << (ascending ? "升序" : "降序")
+         << (changed ? "排列。\n" : "排列，顺序未变。\n");
+    listBills(ledger);
     return changed;
 }

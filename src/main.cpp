@@ -18,7 +18,7 @@ void showMenu() {
          << " 3. 修改账单\n"
          << " 4. 删除账单\n"
          << " 5. 查询账单\n"
-         << " 6. 按金额升序排序\n"
+         << " 6. 排序账单\n"
          << " 7. 消费统计\n"
          << " 8. 月度预算\n"
          << " 9. 保存账单（待接入）\n"
@@ -42,14 +42,7 @@ int runMenu() {
             case 3: editMenu(ledger); break;
             case 4: deleteMenu(ledger); break;
             case 5: queryMenu(ledger); break;
-            case 6:
-                if (sortByAmount(ledger)) {
-                    cout << "已按金额升序排列。\n";
-                } else if (ledger.head) {
-                    cout << "账单已按金额升序排列，顺序未变。\n";
-                }
-                listBills(ledger);
-                break;
+            case 6: sortMenu(ledger); break;
             case 7: statsMenu(ledger); break;
             case 8: budgetMenu(ledger); break;
             case 0: {
