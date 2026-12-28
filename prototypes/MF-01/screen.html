@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V1.5</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MARGIN MF-01 · 余量　/　V2.0</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:light}body{margin:0;color:#221f1d;--metal:#cdc3b7;--edge:#786f64;--text:#231f1e;--face:#403d39;--ink:#fff9ef;--signal:#ff6500;--accent:#ff9030;--u:min(1vw,1.72dvh);font-family:Consolas,'Microsoft YaHei',monospace;font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at 27% 5%,#f2ede6 0%,#c8beb3 75%,#b3a89c);min-height:100dvh}
 body[data-theme="2"]{--metal:#373737;--edge:#121211;--text:#f3e9d8;--face:#e6d9c6;--ink:#241e1b}
@@ -394,6 +394,26 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
  .pvRow{gap:.25em}
 }
 @media print{.repPre{border-color:#222;color:#222}}
+/* 账本选择和保护提示都使用原机身的显示屏。 */
+#mode{max-width:17em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filePanel{display:flex;flex-direction:column;justify-content:space-evenly;min-height:100%;gap:.44em;line-height:1.35}
+.filePanel h2{font-size:1.48em;letter-spacing:.02em;font-weight:600;margin:0}
+.filePanel .subtitle{color:#c6c6bc;font-size:.91em;line-height:1.5;overflow-wrap:anywhere}
+.fileTitle{display:flex;gap:1em;align-items:center}
+.fileTitle svg{width:3.4em;flex:none;color:var(--accent)}
+.fileTitle b{color:var(--accent);letter-spacing:.12em;font-size:.8em}
+.fileInput{display:flex;gap:.55em;align-items:stretch}
+.fileInput input{flex:1;width:0;min-width:0;background:#ffffff09;border:none;border-bottom:1px solid #938c80;color:#fff;padding:.35em .48em;outline-offset:0}
+.fileInput input::placeholder{color:#aaa89c}
+.filePanel .command{gap:.55em;margin:0}
+.filePanel .command button,.fileInput button{min-height:2.42em;white-space:nowrap;padding:.36em .6em}
+.filePanel .error:empty{display:none}
+.filePanel .error{overflow-wrap:anywhere}
+.filePanel .name{color:#d1f4e4;overflow-wrap:anywhere;max-height:3.1em;overflow:auto}
+.filePanel .warn{color:var(--accent)}
+.filePanel button:focus-visible{outline-offset:0}
+#bookStatus{display:inline-block;max-width:14em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:700px){.filePanel .command button{padding:.3em .23em}.filePanel .fileTitle{gap:.65em}}
 </style>
 <body data-theme="1">
 <main class="stage">
@@ -418,7 +438,7 @@ body:is([data-theme="3"],[data-theme="4"]) .key.orange{color:white}
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const el=$('#display'), stage=$('.stage'), side=$('.side'),report=$('#report')
-let db=initial,month=db.months['2026-12']?'2026-12':Object.keys(db.months)[0],page='home',order=0,buffer='',busy=false,rotation=0,dirty=live&&initial.rev>0
+let db=initial,month=firstMonth(db),page='home',order=0,buffer='',busy=false,rotation=0,dirty=live&&initial.dirty
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const money=n=>String(n).replace(/\B(?=(\d{3})+\.)/g,',')
 const percent=n=>(n/100).toFixed(2)+'%'
@@ -429,7 +449,7 @@ const btn=(verb,title,kind='minor')=>`<button class="${kind}" data-key="${verb}"
 const labels=['浏览','新增','修改','删除','查询','排序','统计','预算','保存','打开','退出','导出']
 const codes=['1','2','3','4','5','6','7','8','9','10','0','E']
 $('.keys').innerHTML=labels.map((label,i)=>btn(codes[i],`${i===8?'<i class="lamp"></i>':''}[${codes[i]}]${label}`,'key'+(i===1?' orange':i===10?' exit':''))).join('')
-$('#mode').textContent=live?'本机演示 · 仅内存':'只读快照 · 离线'
+
 function theme(i){
  document.body.dataset.theme=i
  $$('.sw').forEach((b,j)=>b.setAttribute('aria-pressed',j+1===i))
@@ -450,6 +470,13 @@ function sync(){
  updateKnob()
  gauge(+m.limit>0,m.used,m.status==='已超支')
  $('.chassis').classList.toggle('dirty',dirty)
+ $('#mode').textContent=live?fileName():'只读快照 · 离线'
+ $('#mode').title=live?db.path||'':''
+ const files=page==='files'
+ dial.disabled=stub.disabled=again.disabled=files
+ if(files)$('.prev').disabled=$('.next').disabled=true
+ for(const key of $$('.keys .key'))key.disabled=files&&!['10','0'].includes(key.dataset.key)
+ if(files&&!db.ready){$('.cap').textContent='MF';$('.wheelYear').textContent='01'}
 }
 function gauge(hasBudget,used,over){
  $('.hand').style.transform=`rotate(${over?-134:-120+Math.max(0,10000-used)*.024}deg)`
@@ -759,7 +786,7 @@ function drawChange(change,i){
  $('.traceInfo').classList.toggle('long',code.length>27)
 }
 function openChain(){
- if(!db.chain||page==='form'||page==='stop'||pull||wheelDrag||busy||report.open)return
+ if(!db.chain||page==='files'||page==='form'||page==='stop'||pull||wheelDrag||busy||report.open)return
  if(page==='chain'){home();return}
  if(lastChange&&(page==='receipt'||page==='deleted'))inspectList(undefined,lastChange)
  else if(page==='detail')inspectList(+el.dataset.bill)
@@ -779,7 +806,7 @@ function updateKnob(){
  dial.setAttribute('aria-disabled',String(page==='form'||(!timeline&&page!=='stats'&&months().length===1)))
 }
 function turn(dir){
- if(busy||page==='form'||page==='stop'||report.open)return
+ if(busy||page==='files'||page==='form'||page==='stop'||report.open)return
  hideSlip()
  if(page==='chain'){stepTrace(trace.pos+dir);return}
  if(page==='stats'){replay(dir<0?M().days:1);fx('tick');return}
@@ -989,7 +1016,7 @@ again.onclick=stub.onclick=()=>tryPrinter()
 function footer(){
  const chainLink=db.chain&&['home','detail','receipt','deleted'].includes(page)&&!buffer
  const label=page==='receipt'?'尾插':page==='deleted'?'删除回放':'链表'
- $('.foot').innerHTML=`<span>${live?'● LIVE · 仅内存':'○ SNAPSHOT · 只读'}${dirty?'  <span class="lit">未存盘</span>':''}</span>`+
+ $('.foot').innerHTML=`<span>${live?(db.path?'● 文件':db.demo?'● 样例':'● 新账本'):'○ SNAPSHOT · 只读'}${dirty?'  <span class="lit">未存盘</span>':''}</span>`+
  (chainLink?btn('L','[ L ] '+label,''):'')+
  (page==='chain'&&lastChange&&!trace.change?btn('mutation','上次变更',''):'')+
  (page==='home'?btn('E',buffer?'指令 &gt; '+buffer+'_':'[ E ]  月报  ↗',''):btn('home','↵ 返回',''))
@@ -998,7 +1025,7 @@ function screen(name,title,html){
  pauseDays();pauseTrace();setPreviewMark(null)
  if(name!=='chain')trace=null
  page=name;buffer='';sync()
- $('.head').innerHTML=`<span>${esc(title)}</span><span>${db.date} · 演示</span>`
+ $('.head').innerHTML=`<span>${esc(title)}</span><span>${db.date}${db.demo?' · 演示':''}</span>`
  el.innerHTML=html;el.scrollTop=0;footer()
 }
 function tracks(m){
@@ -1016,6 +1043,7 @@ function hideSlip(){
  if(below)window.scrollTo(0,0)
 }
 function home(){
+ if(live&&!db.ready)return fileForm()
  hideSlip()
  const m=M()
  screen('home',`MF-01  /  ${month}  ·  ${m.rows.length} 笔`,`
@@ -1213,7 +1241,7 @@ function form(b){
    if(b){
      const m=M()
      const summary=+m.limit?`${month} 合计 ¥${money(m.total)} · ${m.status==='已超支'?'已超支 ¥'+money(m.remaining.slice(1)):'剩余 ¥'+money(m.remaining)}${m.daily?' · 日均 ¥'+money(m.daily)+'/天':''}`:`${month} 合计 ¥${money(m.total)}`
-     note('修改完成',`已修改内存账单 #${b.id}<br>${summary}`,btn('home','完成','action')+btn('1','返回列表')+btn('paper'+b.id,'凭条'))
+     note('修改完成',`已修改账单 #${b.id}<br>${summary}`,btn('home','完成','action')+btn('1','返回列表')+btn('paper'+b.id,'凭条'))
    }else receipt(current(+fields[0]),before)
  }else{
    entry.removeAttribute('aria-busy');confirmButton.textContent=label
@@ -1235,10 +1263,10 @@ async function send(fields){
  if(!live||busy)return false
  busy=true
  try{
-  const before=db.chain,prevRev=db.rev
+  const before=db.chain
   db=await request(fields)
 
-  if(db.rev!==prevRev)dirty=true
+  dirty=db.dirty
   if(fields[0]==='add'||fields[0]==='delete'){
     lastChange={before,after:db.chain,add:fields[0]==='add',id:+fields[1]}
   }
@@ -1252,7 +1280,7 @@ async function send(fields){
  }finally{busy=false}
 }
 function budget(){
- screen('form','设置月度预算',`<form id="budget"><p>${month} · 仅本次运行有效</p><label class="field">预算 / 元<input name="limit" required inputmode="decimal" value="${+M().limit?M().limit:''}"></label><div class="error"></div><div class="command">${btn('home','取消')}<button class="action">应用预算</button></div></form>`)
+ screen('form','设置月度预算',`<form id="budget"><p>${month} · 仅当前账本会话有效，不写入文件</p><label class="field">预算 / 元<input name="limit" required inputmode="decimal" value="${+M().limit?M().limit:''}"></label><div class="error"></div><div class="command">${btn('home','取消')}<button class="action">应用预算</button></div></form>`)
  $('#budget').oninput=()=>$('.error').textContent=''
  $('#budget').onsubmit=async e=>{e.preventDefault();if(await send(['budget',month,e.target.elements.limit.value]))home()}
 }
@@ -1268,7 +1296,7 @@ function receipt(b,old){
  <div class="loupe" style="--drop:${drop}%"><div class="well"><i></i></div>
  <span class="zoom">×${zoom} 游标</span><span class="pointer" style="top:clamp(1.68em,var(--drop),5.5em)">${m.daily}</span></div></div>
  <div class="line muted"><span>${db.date.slice(5).replace("-","/")}</span><span>预算均摊示意</span><span>${month.slice(-2)}/${m.days}</span></div>${impact}`:`<p>${esc(b.item)} · ¥${b.amount}${preNote}</p><p>本月合计 ¥${m.total} · ${m.status}</p>${m.status==="已超支"?`<p class="lit">已超支 ¥${m.remaining.slice(1)}</p>`:""}`
- screen('receipt','已新增 · 内存暂存',`${levels}<div class="command">${btn('home','完成')}${btn('2','再记一笔','action')}</div>`)
+ screen('receipt','已新增 · 尚未保存',`${levels}<div class="command">${btn('home','完成')}${btn('2','再记一笔','action')}</div>`)
  lastJob={b,m,rev:db.rev,title:'暂存凭条 · 未存盘',summary:`本月 ¥${old?.total||'0.00'} → ¥${m.total}`,impact}
  printTicket(lastJob)
 }
@@ -1276,7 +1304,7 @@ function showReport(){
  pauseDays();pauseTrace()
  const m=M(),a=orderedRows(m.byDate).reverse()
  $('#download').hidden=!live
- $('article').innerHTML=`<h2>MARGIN MF-01 · 余量</h2><div class="pair"><p>${month} 月度对账单 · ${a.length} 笔</p><span>基准 ${db.date} · 演示快照</span></div>
+ $('article').innerHTML=`<h2>MARGIN MF-01 · 余量</h2><div class="pair"><p>${month} 月度对账单 · ${a.length} 笔</p><span>基准 ${db.date} · 月报快照</span></div>
  <h1>¥${money(m.total)}</h1>
  <div class="pair"><span>截至基准日 ¥${m.past}</span><span>未来日期 ¥${m.future}</span><span>预算 ${+m.limit?'¥'+money(m.limit):'未设'}</span><span>剩余 ${+m.limit?'¥'+money(m.remaining):'—'}</span><span>日均可用 ${m.daily?'¥'+m.daily:'—'}</span></div><hr>${tracks(m)}
  <table class="matrix"><thead><tr><th>分类 / 元</th>${Array.from({length:m.days},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${m.cats.map(([name,value,share,days])=>`<tr><td>${name} ${value} · ${share}</td>`+days.map((c,i)=>`<td>${c?`<b title="${name} ${i+1}日" style="width:${Math.min(10,4+Math.sqrt(c)/11)}px;aspect-ratio:1" class="${month+'-'+String(i+1).padStart(2,'0')>db.date?'future':''}"></b>`:'·'}</td>`).join('')+'</tr>').join('')}</tbody></table>
@@ -1290,9 +1318,146 @@ $('#back').onclick=()=>report.close()
 $('#download').onclick=()=>{
  const a=document.createElement('a');a.href='report/'+month;a.download='MF-01_'+month+'_snapshot.html';a.click()
 }
+// 文件页只管理操作顺序。保存、换本及覆盖确认均由 C++ 判定。
+function firstMonth(data){
+ const keys=Object.keys(data.months).sort(),current=data.date.slice(0,7)
+ if(data.months[current]?.rows.length)return current
+ return keys.filter(k=>data.months[k].rows.length).at(-1)||keys[0]
+}
+function fileName(){
+ return db.path?.split(/[\\/]/).pop()||(db.demo?'样例账本':db.ready?'新账本':'请选择账本')
+}
+function fileView(title,caption,body){
+ hideSlip()
+ screen('files','MF-01   /   '+title,
+   '<section class="filePanel">'+body+'<div class="error" role="alert"></div></section>')
+ $('.head span:last-child').textContent=caption
+ $('.foot').innerHTML='<span id="bookStatus"></span>'+btn(db.ready?'backFile':'closeApp',db.ready?'Esc 返回':'退出','')
+ $('#bookStatus').textContent=(dirty?'● 未保存  ':'')+fileName()
+}
+function fileError(message){
+ const error=$('.filePanel .error')
+ if(!error)return
+ error.textContent=message
+ error.scrollIntoView({block:'nearest'})
+}
+function fileButton(key,fn){
+ el.querySelector('[data-key="'+key+'"]').onclick=e=>{
+   e.stopPropagation()
+   if(!busy)fn()
+ }
+}
+function fileForm(save=false,after=null,initialPath=db.path||''){
+ const title=save?'保存账本':db.ready?'切换账本':'选择账本'
+ const icon='<svg viewBox="0 0 54 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 5H22L27 10H48V45H6Z M6 16H48 M14 24H26 M14 30H39 M14 36H34"/><path d="M37 22h4v4h-4z" fill="currentColor"/></svg>'
+ const browse=navigator.platform.startsWith('Win')?btn('pick','浏览…'):''
+ const choices=save?btn('cancelFile','取消'):btn('newBook','新建空账本')+btn('sampleBook','体验样例')
+ const label=save?(after?'保存并继续':'保存'):'打开文件'
+ fileView(save?'写入文件':'账本管理',save?'WRITE  /  09':'LEDGER  /  10',
+  '<div class="fileTitle">'+icon+'<div><h2>'+title+'</h2><div class="subtitle">'+
+  (save?'保存 '+db.count+' 笔 · 六列账单，不含临时预算':'选择 UTF-8 文本文件，或从空账本开始')+'</div></div></div>'+
+  '<form id="fileForm"><div class="fileInput"><input id="filePath" aria-label="账本文件路径" autocomplete="off" placeholder="'+
+  (save?'输入保存路径，如 bills.txt':'输入或粘贴账本文件路径')+'">'+browse+'</div></form>'+
+  '<div class="command">'+choices+btn('applyFile',label+' ↵','action')+'</div>')
+ const path=$('#filePath')
+ path.value=initialPath
+ const submit=()=>{
+   if(busy)return
+   const name=path.value
+   if(!name.trim()){fileError('请先选择文件或输入路径。');path.focus();return}
+   if(save)saveBook(name,after)
+   else guardChange('打开文件',discard=>switchBook('open',name,discard))
+ }
+ $('#fileForm').onsubmit=e=>{e.preventDefault();submit()}
+ fileButton('applyFile',submit)
+ if(browse)fileButton('pick',async()=>{
+   busy=true
+   try{
+     const response=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:save?'pick-save':'pick-open'})
+     if(!response.ok)throw Error()
+     const name=await response.text()
+     if(name)path.value=name
+     path.focus()
+   }catch{fileError('无法选择文件，请手动输入路径。')}
+   finally{busy=false}
+ })
+ if(save)fileButton('cancelFile',home)
+ else{
+   fileButton('newBook',()=>guardChange('新建账本',discard=>switchBook('new','',discard)))
+   fileButton('sampleBook',()=>guardChange('体验样例',discard=>switchBook('sample','',discard)))
+ }
+ if(matchMedia('(pointer:fine)').matches){path.focus();path.select()}
+}
+function guardChange(title,next){
+ if(!dirty){next(false);return}
+ fileView(title,'UNSAVED',
+   '<h2 class="warn">账单尚未保存</h2><div class="name">'+esc(fileName())+' · '+db.count+' 笔</div>'+
+   '<div class="subtitle">先保存当前账本，再继续'+title+'？</div>'+
+   '<div class="command">'+btn('cancelFile','返回')+btn('discard','放弃修改')+btn('saveFirst','先保存','action')+'</div>')
+ fileButton('cancelFile',home)
+ fileButton('discard',()=>next(true))
+ fileButton('saveFirst',()=>fileForm(true,next))
+}
+async function saveBook(name,after,overwrite=false){
+ if(busy)return
+ busy=true
+ try{
+   const result=await request(['save',overwrite?'overwrite':'check',name])
+   if(result.confirmOverwrite){
+     fileView('覆盖确认','REPLACE','<h2 class="warn">目标文件已存在</h2><div class="name">'+esc(name)+'</div>'+
+       '<div class="subtitle">覆盖后，原文件内容将被替换。</div><div class="command">'+btn('revise','更换路径')+btn('replace','确认覆盖','action')+'</div>')
+     fileButton('revise',()=>fileForm(true,after,name))
+     fileButton('replace',()=>saveBook(name,after,true))
+     return
+   }
+   db=result;dirty=db.dirty;lastJob=null
+ }catch(e){fileError(e.message);return}
+ finally{busy=false}
+ if(after){after(false);return}
+ note('保存成功','已写入 '+db.count+' 笔账单。<br>'+esc(db.path),btn('home','完成','action'))
+}
+async function switchBook(kind,name,discard){
+ if(busy)return
+ const args=[kind,discard?'discard':'clean']
+ if(kind==='open')args.push(name)
+ busy=true
+ try{
+   db=await request(args)
+   dirty=db.dirty;lastJob=null;lastChange=null;order=0;showChain=false
+   month=firstMonth(db)
+   home()
+ }catch(e){
+   fileForm(false,null,name)
+   fileError(e.message+(db.ready?'。原账本保持不变。':''))
+ }finally{busy=false}
+}
+function closeApp(){
+ if(dirty){guardChange('退出',quitApp);return}
+ fileView('退出系统','POWER','<h2>确认退出？</h2><div class="subtitle">退出将关闭本机账本服务。</div><div class="command">'+btn('cancelFile','返回')+btn('quit','确认退出','action')+'</div>')
+ fileButton('cancelFile',home)
+ fileButton('quit',()=>quitApp(false))
+}
+async function quitApp(discard){
+ busy=true
+ try{
+   const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:[db.rev,'quit',discard?'discard':'clean'].join('\t')})
+   if(!res.ok)throw Error(await res.text())
+   dirty=false;screen('stop','OFFLINE','<p>本机账本已关闭，可以关闭此窗口。</p>')
+   $('.foot').innerHTML='';$$('button').forEach(b=>b.disabled=true)
+ }catch(e){fileError(e.message)}
+ finally{busy=false}
+}
+
 function readOnly(){note('只读快照','在 MF-01.exe 中录入和修改。此处可以切换已导出的月份、查询明细和打印月报。')}
 async function action(k){
- if(busy)return
+ if(busy||page==='stop')return
+ if(page==='files'){
+   if(k==='0'||k==='closeApp')closeApp()
+   else if(k==='10')fileForm()
+   else if(k==='backFile')home()
+   return
+ }
+ if(page==='form'&&k!=='home'&&!confirm('放弃当前填写的内容？'))return
  hideSlip();pauseDays()
  const key=$(`.key[data-key="${k}"]`);if(key){fx('key');key.classList.add('down');setTimeout(()=>key.classList.remove('down'),125)}
  if(!live&&['2','3','4','8','9','10'].includes(k))return readOnly()
@@ -1313,18 +1478,13 @@ async function action(k){
  if(k==='replay')return replay()
  if(k==='E')return showReport()
  if(k==='8')return budget()
- if(k==='9'||k==='10')return note('文件模块 · 待接入','本原型仅在内存中演示，退出后修改会丢失。可以导出本月只读报告。',btn('home','返回')+btn('E','月报','action'))
- if(k==='0')return live?note('退出本机演示','关闭后将丢弃本次全部内存修改。',btn('home','取消')+btn('quit','确定退出','action')):note('只读快照','关闭此标签页即可退出。')
- if(k==='quit'){
-   try{const res=await fetch('action',{method:'POST',headers:{'X-MF01':'1'},body:'quit'});if(!res.ok)throw Error()
-   dirty=false;screen('stop','OFFLINE','<p>本机演示已结束，可以关闭此窗口。</p>');$('.foot').innerHTML='';$$('button').forEach(b=>b.disabled=true)}
-   catch{note('连接已断开','请检查本机演示窗口。')}return
- }
+ if(k==='9'||k==='10')return fileForm(k==='9')
+ if(k==='0')return live?closeApp():note('只读快照','关闭此标签页即可退出。')
  if(k.startsWith('paper'))return tryPrinter(current(k.slice(5)))
  if(k.startsWith('edit'))return form(current(k.slice(4)))
  if(k.startsWith('del'))return remove(current(k.slice(3)))
  if(k.startsWith('yes')){if(await send(['delete',k.slice(3)])){
-    screen('deleted','已删除','<div class="note">已从内存账本移除 #'+lastChange.id+'。</div><div class="command">'+btn('home','完成')+btn('mutation','查看删除步骤','action')+'</div>')
+    screen('deleted','已删除','<div class="note">已从账本移除 #'+lastChange.id+'。</div><div class="command">'+btn('home','完成')+btn('mutation','查看删除步骤','action')+'</div>')
   }return}
  home()
 }
@@ -1335,12 +1495,16 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(report.open||busy||page==='stop'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
+ if(page==='files'){
+   if(e.key==='Escape'){e.preventDefault();home()}
+   return
+ }
  if(e.key==='Escape'){
    if(page==='form'&&e.target.matches('input,select')){e.target.blur();return}
    if(page==='form'&&!confirm('放弃当前填写的内容？'))return
    home();return
  }
- if(e.target.matches('input,select,textarea'))return
+ if(e.target.matches('input,select,textarea')||page==='form')return
  if(e.key.toLowerCase()==='l'&&db.chain){e.preventDefault();if(!e.repeat)openChain();return}
  if(page==='chain'&&e.key===' '&&!e.target.matches('button')){e.preventDefault();if(!e.repeat)playTrace();return}
  if(e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat)tryPrinter();return}
@@ -1354,7 +1518,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&buffer){e.preventDefault();let k=buffer;buffer='';codes.includes(k)?action(k):note('输入无效','请输入 0 到 10 或 E。')}
  if(e.key.toUpperCase()==='E')action('E')
 })
-window.addEventListener('beforeunload',e=>{if(dirty||page==='form'){e.preventDefault();e.returnValue=true}})
+window.addEventListener('beforeunload',e=>{if(dirty||page==='form'||busy){e.preventDefault();e.returnValue=true}})
 home()
 
 </script></body></html>
