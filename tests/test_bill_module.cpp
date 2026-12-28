@@ -125,7 +125,19 @@ void testCrud(TestRunner& test) {
                "append after removing tail");
     test.check(removeBill(ledger, 2) && ledger.head->bill.id == 4
                    && ledger.head == ledger.tail,
-               "remove middle");
+               "remove head from two-node ledger");
+
+    Ledger middleLedger;
+    addBill(middleLedger, makeBill(1), error);
+    addBill(middleLedger, makeBill(2), error);
+    addBill(middleLedger, makeBill(3), error);
+    test.check(removeBill(middleLedger, 2)
+                   && middleLedger.head->bill.id == 1
+                   && middleLedger.tail->bill.id == 3
+                   && middleLedger.head->next == middleLedger.tail
+                   && middleLedger.tail->next == nullptr
+                   && !findBill(middleLedger, 2),
+               "remove middle from three-node ledger");
     test.check(removeBill(ledger, 4) && ledger.head == nullptr
                    && ledger.tail == nullptr,
                "remove only node");
