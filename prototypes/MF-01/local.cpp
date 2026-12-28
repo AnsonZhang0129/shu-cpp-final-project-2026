@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <wincrypt.h>
 #include <shellapi.h>
+#include <commdlg.h>
 #else
 #include <arpa/inet.h>
 #include <sys/socket.h>
@@ -26,8 +27,31 @@ unsigned long GetTickCount() {
 #include <algorithm>
 #include "panel.h"
 
-// 仅用于本机图形原型。账本和课程文件路径均不通过网络暴露。
+// 本机窗口只通过带随机路径的回环地址连接。
 namespace {
+// 只选择路径，不在对话框中读写。保存和覆盖确认统一由账本流程处理。
+string choosePath(bool save) {
+#ifdef _WIN32
+    wchar_t file[MAX_PATH] = {};
+    OPENFILENAMEW dialog = {};
+    dialog.lStructSize = sizeof dialog;
+    dialog.lpstrFile = file;
+    dialog.nMaxFile = MAX_PATH;
+    dialog.lpstrFilter = L"账本 (*.txt, *.tsv)\0*.txt;*.tsv\0所有文件\0*.*\0";
+    dialog.lpstrDefExt = save ? L"txt" : nullptr;
+    dialog.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST |
+                   OFN_HIDEREADONLY | (save ? OFN_NOTESTFILECREATE : OFN_FILEMUSTEXIST);
+    if (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) {
+        char path[4 * MAX_PATH];
+        if (WideCharToMultiByte(CP_UTF8,0,file,-1,path,sizeof path,nullptr,nullptr))
+            return path;
+    }
+#else
+    (void)save;
+#endif
+    return "";
+}
+
 string token() {
     unsigned char bytes[20];
 #ifdef _WIN32
@@ -111,7 +135,15 @@ bool handle(SOCKET c,Panel& p,const string& host,const string& base) {
         req.append(buf,n);
     }
     string body=req.substr(end,len);
-    if(body=="quit") {reply(c,"text/plain","OK");return false;}
+    if (body=="pick-open" || body=="pick-save") {
+        reply(c,"text/plain",choosePath(body=="pick-save"));
+        return true;
+    }
+    // 过期窗口不能结束另一个窗口正在编辑的账本。
+    const string quit = to_string(p.revision) + "\tquit\t";
+    if (body==quit+"discard" || (body==quit+"clean" && !p.book.dirty)) {
+        reply(c,"text/plain","OK");return false;
+    }
     string result;
     string error=p.command(body, &result);
     if(error.empty()) reply(c,"application/json",result.empty()?p.data():result);
@@ -158,7 +190,7 @@ int serve(Panel& p,bool launch) {
     ostringstream host;
     host << "127.0.0.1:" << ntohs(addr.sin_port);
     string base="/"+secret+"/",url="http://"+host.str()+base;
-    cout << url << endl << "MF-01  本机演示 · 仅内存。请保留此窗口，按界面的 0 键结束。\n";
+    cout << url << endl << "MF-01  账本服务运行中。请保留此窗口，用图形界面 0 键保存并退出。\n";
     if(launch) windowFor(url);
     bool running=true;
     while(running) {
@@ -180,8 +212,8 @@ int main(int argc,char** argv) {
     Panel panel;
     int result=0;
     string mode=argc>1?argv[1]:"";
-    if(mode=="--terminal") panel.terminal();
-    else if(mode=="--preview") cout << panel.page(false);
+    if(mode=="--terminal") result=runMenu();
+    else if(mode=="--preview") {panel.startBook(true);cout << panel.page(false);}
     else {
 #ifdef _WIN32
         WSADATA w;

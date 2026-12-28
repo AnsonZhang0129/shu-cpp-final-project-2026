@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import unittest
+import tempfile
 
 
 program = Path(__file__).resolve().parents[1] / "build" / "course-design"
@@ -27,13 +28,80 @@ def bill_ids(output):
 
 
 class MainMenuTest(unittest.TestCase):
-    def run_menu(self, lines, status=0):
+    def run_menu(self, lines, status=0, start=''):
         result = subprocess.run(
-            [str(program)], input="".join(line + "\n" for line in lines),
+            [str(program)], input="".join(line + "\n" for line in [str(start)] + lines),
             capture_output=True, encoding="utf-8", timeout=5,
         )
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         return result.stdout
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.file = self.folder / '食堂 12.tsv'
+        self.record = "1\t2026-12-07\t餐饮\t食堂 午饭\t18.50\t校园卡\n"
+        self.file.write_text(self.record, encoding="utf-8")
+
+    def test_startup_retry(self):
+        out = self.run_menu(['"' + str(self.file) + '"', '1', '0'], start=self.folder / 'missing')
+        self.assertIn("打开失败", out)
+        self.assertIn("食堂 午饭", out)
+        self.assertNotIn("账单尚未保存", out)
+
+    def test_save_empty_and_reload(self):
+        out = self.run_menu(["4","1","1","0","0","9","","10",str(self.file),"1","0"], start=self.file)
+        self.assertEqual(out.count("账单尚未保存"), 1)
+        self.assertIn("账本为空", out)
+        self.assertEqual(self.file.read_bytes(), b"")
+
+    def test_delete_last_then_cancel_switch(self):
+        out = self.run_menu(["4","1","1","10",str(self.file),"0","1","0","1"], start=self.file)
+        self.assertEqual(out.count("账单尚未保存"), 2)
+        self.assertIn("账本为空", out)
+        self.assertEqual(self.file.read_text(encoding="utf-8"), self.record)
+
+    def test_failed_load_preserves_path_and_unsaved(self):
+        bad = self.folder / "invalid.txt"
+        bad.write_text(self.record*2,encoding="utf-8")
+        out = self.run_menu(add + ["10",str(bad),"1","1","0","2",""],start=self.file)
+        self.assertIn("第 2 行",out)
+        self.assertEqual(bill_ids(out),[1,11])
+        self.assertEqual(out.count("账单尚未保存"),2)
+        self.assertIn("习题册",self.file.read_text(encoding="utf-8"))
+
+    def test_failed_save_blocks_switch_and_exit(self):
+        bad = str(self.folder / "absent" / "ledger.txt")
+        out = self.run_menu(add + ["10",str(self.file),"2",bad,"0","2",bad,"1","0","1"])
+        self.assertEqual(out.count("保存失败"),2)
+        self.assertEqual(bill_ids(out),[11])
+        self.assertEqual(self.file.read_text(encoding="utf-8"), self.record)
+
+    def test_overwrite_requires_consent(self):
+        out = self.run_menu(add + ["9",str(self.file),"0","0","1"])
+        self.assertIn("确认覆盖",out)
+        self.assertEqual(self.file.read_text(encoding="utf-8"), self.record)
+        self.run_menu(add + ["9",str(self.file),"1","0"])
+        self.assertEqual(bill_ids(self.run_menu(["1","0"],start=self.file)), [11])
+
+    def test_save_before_switch(self):
+        path = self.folder / 'new.txt'
+        out = self.run_menu(add+["10",str(self.file),"2",str(path),"1","0"])
+        self.assertEqual(bill_ids(out),[1])
+        self.assertEqual(bill_ids(self.run_menu(["1","0"],start=path)),[11])
+
+    def test_round_trip(self):
+        path = self.folder / 'other.tsv'
+        out = self.run_menu(add+dinner+["3","11","4","12.30","4","4","1",
+            "5","2","习题","6","3","1","7","2","2026-12","8","2026-12","30",
+            "9",str(path),"10",str(path),"1","L","1","0"],start=self.file)
+        self.assertIn("支出合计 30.80 元",out)
+        self.assertIn("已超支 0.80 元",out)
+        self.assertIn("保存成功",out)
+        self.assertIn("找到 食堂 午饭",out)
+        self.assertEqual(bill_ids(self.run_menu(["1","0"],start=path)),[11,1])
+        self.assertEqual(self.file.read_text(encoding="utf-8"),self.record)
 
     def test_retry(self):
         out = self.run_menu(["2x", "11", "", "-1", "1", "0"])
@@ -129,7 +197,7 @@ class MainMenuTest(unittest.TestCase):
                 self.assertNotIn("共找到", out)
                 self.assertNotIn("未找到账单", out)
                 self.assertEqual(out.count("食堂午饭"), 1)
-        self.assertIn("临时账本未保存", self.run_menu(lunch + ["5", "4", "8"], status=1))
+        self.assertIn("账本仍有未保存的修改", self.run_menu(lunch + ["5", "4", "8"], status=1))
 
     def test_query_month(self):
         bills = lunch + breakfast + dinner
@@ -164,7 +232,7 @@ class MainMenuTest(unittest.TestCase):
         self.assertNotIn("月份无效", out)
         self.assertNotIn("共找到", out)
         self.assertEqual(out.count("食堂午饭"), 1)
-        self.assertIn("临时账本未保存", self.run_menu(lunch + ["5", "5"], status=1))
+        self.assertIn("账本仍有未保存的修改", self.run_menu(lunch + ["5", "5"], status=1))
 
     def test_sort_sample_all_orders(self):
         sample = Path(__file__).resolve().parents[1] / "data" / "data.txt"
@@ -217,12 +285,12 @@ class MainMenuTest(unittest.TestCase):
         for choices in [["6"], ["6", "2"]]:
             with self.subTest(choices=choices):
                 out = self.run_menu(dinner + lunch + choices, status=1)
-                self.assertIn("临时账本未保存", out)
+                self.assertIn("账本仍有未保存的修改", out)
                 self.assertEqual(bill_ids(out), [])
 
     def test_edit_and_delete(self):
         out = self.run_menu(add + ["3", "11", "4", "12.301", "12.30",
-                                   "1", "4", "11", "1", "1", "0"])
+                                   "1", "4", "11", "1", "1", "0", "1"])
         self.assertIn("最多两位小数", out)
         self.assertIn("已修改账单 11", out)
         self.assertIn("12.30", out)
@@ -267,8 +335,8 @@ class MainMenuTest(unittest.TestCase):
         self.assertIn("已退出账单系统", out)
 
     def test_end_of_input(self):
-        self.assertNotIn("临时账本未保存", self.run_menu([]))
-        self.assertIn("临时账本未保存", self.run_menu(add + ["0"], status=1))
+        self.assertNotIn("账本仍有未保存的修改", self.run_menu([]))
+        self.assertIn("账本仍有未保存的修改", self.run_menu(add + ["0"], status=1))
 
 
 if __name__ == "__main__":

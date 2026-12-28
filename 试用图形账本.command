@@ -15,6 +15,6 @@ BEGIN { printf "const string screenHtml = string(R\"MF01(" }
   print; n+=length($0)+1 }
 END { print ")MF01\");" }' screen.html > "$build/screen.inc"
 c++ -std=c++11 -Wall -Wextra -Wpedantic -I "$src" -I "$build" \
-  panel.cpp local.cpp "$src"/{ledger,crud,validation,ui,query_sort,stats_feature}.cpp \
+  panel.cpp local.cpp "$src"/{menu,book_session,storage,ledger,crud,validation,ui,query_sort,stats_feature}.cpp \
   -o "$build/MF-01"
 exec "$build/MF-01" "$@"

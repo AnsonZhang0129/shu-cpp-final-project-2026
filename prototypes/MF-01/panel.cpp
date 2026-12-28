@@ -1,5 +1,5 @@
 #include "panel.h"
-#include <iostream>
+#include <ctime>
 #include <algorithm>
 #include <sstream>
 #include <iomanip>
@@ -266,10 +266,29 @@ string previewJson(const Panel& panel, const string& date, const string& amount,
 }
 } // namespace
 
-Panel::Panel():revision(0),date("2026-12-18") {
-    budget["2026-12"]=120000;
-    string error;
-    for(const Bill& bill:samples) addBill(ledger,bill,error);
+static string today() {
+    time_t now = time(nullptr);
+    char value[16];
+    strftime(value, sizeof value, "%Y-%m-%d", localtime(&now));
+    return value;
+}
+
+Panel::Panel():revision(0),date(today()) {}
+
+void Panel::startBook(bool sample) {
+    Ledger empty;
+    ledger.swapWith(empty);
+    book = BookSession();
+    ready = true;
+    demo = sample;
+    date = demo ? "2026-12-18" : today();
+    budget.clear();
+    animation.clear();
+    if (demo) {
+        budget["2026-12"]=120000;
+        string error;
+        for (const Bill& bill:samples) addBill(ledger,bill,error);
+    }
 }
 string Panel::data(const string& onlyMonth) const {
     ostringstream o;
@@ -287,6 +306,8 @@ string Panel::data(const string& onlyMonth) const {
     o << "},\"count\":" << count;
     // 单月报告不能携带其他月份的编号或指针关系。
     if (onlyMonth.empty()) {
+        o << boolalpha << ",\"ready\":" << ready << ",\"demo\":" << demo
+          << ",\"dirty\":" << book.dirty << ",\"path\":" << quote(book.path);
         writeChain(o, ledger);
         o << animation;
     }
@@ -312,6 +333,34 @@ string Panel::command(const string& input, string* result) {
     string error;
     long long value=0;
     int id=0;
+    if (f[1]=="open" && f.size()==4) {
+        if (book.dirty && f[2]!="discard") return "请先处理未保存的修改。";
+        if (!book.open(f[3], ledger, error, 500)) return "打开失败，" + error;
+        ready = true;
+        demo = false;
+        date = today();
+        budget.clear();
+        animation.clear();
+        ++revision;
+        return "";
+    }
+    if ((f[1]=="new" || f[1]=="sample") && f.size()==3) {
+        if (book.dirty && f[2]!="discard") return "请先处理未保存的修改。";
+        startBook(f[1]=="sample");
+        ++revision;
+        return "";
+    }
+    if (!ready) return "请先选择账本。";
+    if (f[1]=="save" && f.size()==4) {
+        bool confirm = false;
+        if (!book.save(f[3], ledger, f[2]=="overwrite", confirm, error)) {
+            if (!confirm || !result) return "保存失败，" + error;
+            *result = "{\"confirmOverwrite\":true}";
+            return "";
+        }
+        ++revision;
+        return "";
+    }
     // 只读请求直接返回查询编号或试算值，不改变修订号、凭条或未保存状态。
     if (result && f[1]=="query" && f.size()==5 && validMonth(f[2])) {
         if (f[4]!="0" && f[4]!="1" && f[4]!="2" && f[4]!="chain") return "排序方式无效。";
@@ -329,6 +378,7 @@ string Panel::command(const string& input, string* result) {
         if(!parseMoney(f[3],value) || value<=0) return "预算须大于零，最多两位小数。";
         budget[f[2]]=value;
     } else if (f[1]=="sort") {
+        int oldRevision = revision;
         // 兼容旧版重排按钮。新界面显式传入字段和方向。
         if (f.size()==3 && f[2]=="amount") {
             if (sortByAmount(ledger)) ++revision;
@@ -338,6 +388,7 @@ string Panel::command(const string& input, string* result) {
                 (f[3]!="asc" && f[3]!="desc")) return "排序字段或方向无效。";
             if (sortBills(ledger, static_cast<SortField>(field), f[3]=="asc")) ++revision;
         }
+        if (oldRevision != revision) book.dirty = true;
         return "";
     } else if(!parseId(f[2],id)) return "请输入有效的正整数编号。";
     else if(f[1]=="delete" && f.size()==3) {
@@ -348,7 +399,7 @@ string Panel::command(const string& input, string* result) {
         if(f[1]=="add") {
             size_t count=0;
             for(const auto& pair:view(*this)) count+=pair.second.rows.size();
-            if(count>=500) return "演示版最多 500 笔。";
+            if(count>=500) return "图形版最多 500 笔，可在终端继续。";
             Month old=view(*this)[b.date.substr(0,7)];
             if(!addBill(ledger,b,error)) return error;
             Month now=view(*this)[b.date.substr(0,7)];
@@ -361,61 +412,7 @@ string Panel::command(const string& input, string* result) {
             } else animation=",\"delta\":\"0.00\",\"level\":0,\"pit\":0";
         } else if(!updateBill(ledger,id,b,error)) return error;
     } else return "指令格式不正确。";
+    if (f[1]!="budget") book.dirty = true;
     ++revision;
     return "";
-}
-
-void Panel::terminal() {
-    string commandText;
-    while(cin) {
-        Month m=view(*this)["2026-12"];
-        int t=int((m.done*50+m.days/2)/m.days);
-        int b=int(min(50LL,(m.total*50+m.limit/2)/m.limit));
-        int a=int(min(50LL,(m.past*50+m.limit/2)/m.limit));
-        cout << "\n MARGIN MF-01     /     2026-12-18     /     演示账本 · 仅内存\n"
-             << string(76,'-') << "\n"
-             << "   本月 " << m.rows.size() << " 笔   合计 CNY " << moneyText(m.total)
-             << "   剩余日均 " << (m.total>m.limit?"已超支":moneyText(m.daily())) << "\n\n"
-             << "   TIME   [" << string(t,'=') << string(50-t,'.') << "] " << ratioText(m.done,m.days) << "\n"
-             << "   BUDGET [" << string(a,'#') << string(b-a,'/') << string(50-b,' ') << "] " << evaluateBudget(m.total,m.limit).usage << "\n"
-             << "   # 截至基准日   / 未来日期记录   空白为剩余预算\n"
-             << string(76,'-') << "\n"
-             << "   1 浏览   2 新增   3 修改   4 删除   5 查询   6 排序   7 统计   8 预算   0 退出\n"
-             << "   L 单链表查找演示   ·   9/10 文件待接入   ·   E 月报与实时预览请用图形界面。\n";
-        if(!readLine(" > ",commandText)) break;
-        if(commandText=="0") {
-            string answer;
-            if(!revision || !readLine("丢弃未保存的修改并退出？输入 1 确认：",answer) || answer=="1") break;
-        } else if(commandText=="1") listBills(ledger);
-        else if(commandText=="2") revision+=addMenu(ledger);
-        else if(commandText=="3") revision+=editMenu(ledger);
-        else if(commandText=="4") revision+=deleteMenu(ledger);
-        else if(commandText=="5") queryMenu(ledger);
-        else if(commandText=="6") revision+=sortMenu(ledger);
-        else if(commandText=="L" || commandText=="l") {
-            string s;
-            int id;
-            if (!readLine("查找编号：", s)) break;
-            if (!parseId(s, id)) {
-                cout << "请输入正整数编号。\n";
-                continue;
-            }
-            int step = 0;
-            const Node* p = ledger.head;
-            cout << "从 head 开始，按 next 向后查找\n";
-            while (p) {
-                ++step;
-                cout << "  " << step << "  #" << p->bill.id << "  " << p->bill.date;
-                if (p->bill.id == id) {
-                    cout << "  找到 " << p->bill.item << "\n";
-                    break;
-                }
-                cout << "  -> " << (p->next ? "#" + nodeId(p->next) : "nullptr") << "\n";
-                p = p->next;
-            }
-            if (!p) cout << "到达 nullptr，未找到 #" << id << "。\n";
-        } else if(commandText=="7") statsMenu(ledger);
-        else if(commandText=="8") budgetMenu(ledger);
-        else cout << "请使用上方可用指令。\n";
-    }
 }
