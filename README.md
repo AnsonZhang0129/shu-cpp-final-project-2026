@@ -89,5 +89,6 @@ g++ -std=c++11 -Wall -Wextra -Wpedantic -static -Isrc $modules tests/test_bill_m
 - [开发日志](docs/开发日志.md)记录设计选择、尝试和修改原因。报告至少需要 5 个真实调试问题及其解决过程。
 - [测试用例表](docs/测试用例表.md)记录操作、输入、预期结果与实际运行情况。
 - [小组分工与贡献表](docs/小组分工与贡献表.md)记录每位成员负责的内容和提交依据。
+- 查询与排序个人讲解（张淦森，17 分 24 秒） · [下载高清原片](https://github.com/AnsonZhang0129/shu-cpp-final-project-2026/releases/download/video-query-sort-v1/query-sort-hd.mp4) · [GitHub 分段](https://github.com/AnsonZhang0129/shu-cpp-final-project-2026/tree/video-query-sort/videos/query-sort) · [Gitee 分段](https://gitee.com/zzzAnson/shu-cpp-final-project-2026/tree/video-query-sort/videos/query-sort)
 
 最终仓库应包含源码、样例数据、README、测试用例表、开发日志及分工与贡献表。课程平台另需提交仓库链接、最终 commit hash 或 tag、按课程模板完成的设计报告 PDF、源码压缩包、可执行程序、编译运行说明及样例数据。主菜单与图形界面的 AI 辅助范围见[交互设计](docs/终端交互设计.md)，其他模块由各自负责人核实。每位成员还要录制个人讲解视频，结合自己的提交讲清关键函数、边界条件和调试问题。
