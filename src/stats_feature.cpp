@@ -48,7 +48,7 @@ void printGroup(const string& title, const vector<string>& names,
 // 计算占比并格式化成两位小数的字符串，例如 "50.25%"。
 string ratioText(long long part, long long whole) {
     ostringstream out;
-    long double ratio = whole > 0 ? static_cast<long double>(part) * 100 / whole : 0.0L;
+    double ratio = whole > 0 ? static_cast<double>(part) * 100 / whole : 0.0;
     out << fixed << setprecision(2) << ratio << '%';
     return out.str();
 }

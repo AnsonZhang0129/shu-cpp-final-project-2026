@@ -300,6 +300,11 @@ class MainMenuTest(unittest.TestCase):
     def test_month(self):
         out = self.run_menu(add + ["7", "2", "2026-12", "0", "1"])
         self.assertIn("2026-12共 1 笔，支出合计 39.90 元", out)
+        # 占比曾在 Windows 交叉编译版中全部显示为 0.00%，用样例固定检查。
+        sample = Path(__file__).resolve().parents[1] / "data" / "data.txt"
+        out = self.run_menu(["7", "2", "2026-12", "0"], start=sample)
+        for text in ["学习  79.80 元  50.25%", "校园卡  37.00 元  23.30%", "现金  0.00 元  0.00%"]:
+            self.assertIn(text, out)
 
     def test_budget_states(self):
         out = self.run_menu(add + [
